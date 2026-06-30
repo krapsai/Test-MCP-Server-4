@@ -94,6 +94,8 @@ Connect via `streamable-http`:
 
 ## Tools
 
+### House Jobs Tools
+
 ### 1. `list_jobs`
 
 List all house jobs with optional pagination.
@@ -186,6 +188,160 @@ Check the availability and health of the House Jobs REST API.
 ```json
 {}
 ```
+
+### General-Purpose Tools
+
+### 7. `echo`
+
+Return the input message unchanged.
+
+**Input:**
+- `message` (string, required): Message to echo back
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"message": "Hello world"}
+```
+**Result:** `{"echoed_message": "Hello world"}`
+
+### 8. `get_current_time`
+
+Return current date and time with optional timezone support.
+
+**Input:**
+- `timezone` (string, optional): IANA timezone name (e.g., "America/New_York"). Defaults to UTC.
+
+**Annotations:** readOnlyHint=true
+
+**Example:**
+```json
+{"timezone": "America/New_York"}
+```
+**Result:** `{"datetime": "2025-06-30T12:00:00+0000", "timezone": "America/New_York", "timestamp": 1719734400.0}`
+
+### 9. `generate_uuid`
+
+Generate a new UUID4 string.
+
+**Input:** None
+
+**Annotations:** readOnlyHint=true
+
+**Example:**
+```json
+{}
+```
+**Result:** `{"uuid": "550e8400-e29b-41d4-a716-446655440000"}`
+
+### 10. `calculate`
+
+Safely evaluate a basic arithmetic expression. Uses AST parsing — no eval/exec on raw input.
+
+**Input:**
+- `expression` (string, required): Arithmetic expression (e.g., "2 + 3 * 4"). Supports numbers, +, -, *, /, **, and parentheses.
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"expression": "(2 + 3) * 4"}
+```
+**Result:** `{"expression": "(2 + 3) * 4", "result": 20}`
+
+### 11. `convert_temperature`
+
+Convert a temperature value between Celsius, Fahrenheit, and Kelvin.
+
+**Input:**
+- `value` (float, required): Temperature value to convert
+- `fromUnit` (string, required): Source unit: 'C', 'F', or 'K' (case-insensitive)
+- `toUnit` (string, required): Target unit: 'C', 'F', or 'K' (case-insensitive)
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"value": 100, "fromUnit": "C", "toUnit": "F"}
+```
+**Result:** `{"value": 212.0, "fromUnit": "C", "toUnit": "F", "formula": "(100°F - 32) × 5/9 = ..."}`
+
+### 12. `text_summary`
+
+Return a truncated/shortened version of input text.
+
+**Input:**
+- `text` (string, required): Text to summarize
+- `maxLength` (int, default 200): Maximum length of summary
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"text": "This is a very long text that exceeds the maximum length...", "maxLength": 20}
+```
+**Result:** `{"summary": "This is a very long...", "original_length": 56, "truncated_length": 23}`
+
+### 13. `count_words`
+
+Count words, characters, lines, and sentences in input text.
+
+**Input:**
+- `text` (string, required): Text to analyze
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"text": "Hello world.\nHow are you?"}
+```
+**Result:** `{"words": 5, "characters": 24, "lines": 2, "sentences": 2}`
+
+### 14. `validate_email`
+
+Validate email address format using regex.
+
+**Input:**
+- `email` (string, required): Email address to validate
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"email": "user@example.com"}
+```
+**Result:** `{"valid": true, "email": "user@example.com", "message": "Valid email format"}`
+
+### 15. `encode_base64`
+
+Base64-encode a text string.
+
+**Input:**
+- `text` (string, required): Text to encode
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"text": "hello"}
+```
+**Result:** `{"encoded": "aGVsbG8=", "input_length": 5}`
+
+### 16. `decode_base64`
+
+Base64-decode a value with clean error handling.
+
+**Input:**
+- `value` (string, required): Base64-encoded string to decode
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"value": "aGVsbG8="}
+```
+**Result:** `{"decoded": "hello", "output_length": 5}`
 
 ## Validation
 
