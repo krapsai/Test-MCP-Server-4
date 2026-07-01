@@ -1,0 +1,67 @@
+{
+  "change_id": "change-pptx-creation-server",
+  "slug": "pptx-creation-server",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "change_root": "/opt/data/profiles/mcp-builder-slack/workspace/server/.orchestrator/changes/pptx-creation-server",
+  "status": "active",
+  "phase": "coding",
+  "bootstrap_repo": false,
+  "repo_bootstrap": {
+    "provider": "github",
+    "repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "target_repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "current_branch": "task/pptx-creation-server",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/pptx-creation-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "remote_configured": true,
+    "has_commit_base": true,
+    "bootstrap_commit_sha": "13100f9f9b563693343ddbc0e6377a20e7a9a526"
+  },
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "runtime": {
+    "entrypoint": "uv run mcp-gateway",
+    "registry_source": "server/main.py",
+    "exposed_paths": ["/mcp"]
+  },
+  "repo_snapshot": {
+    "provider": "github",
+    "remote_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "branch": "task/pptx-creation-server",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/pptx-creation-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "git_status": [],
+    "recent_commits": [
+      "13100f9 feat: add 10 basic general-purpose tools",
+      "ca3b48d feat: House Jobs MCP server with 6 tools",
+      "1a58be3 feat: implement House Jobs MCP server",
+      "2321231 Initial commit"
+    ],
+    "workflow_files": []
+  },
+  "current_worker": {
+    "phase": "coding",
+    "status": "dispatched"
+  },
+  "retry_counts": {
+    "coding_after_qc": 0
+  },
+  "artifacts": {
+    "intake": "intake.md",
+    "plan": "planner/plan.json",
+    "readme": "README.md",
+    "coding_report": "coding/report.json",
+    "qc_report": "qc/report.json"
+  }
+}

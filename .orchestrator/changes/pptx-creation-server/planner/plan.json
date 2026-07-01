@@ -1,0 +1,619 @@
+{
+  "change_summary": "Add 7 PowerPoint creation tools to the existing House Jobs MCP server by vendoring hugohe3/ppt-master engine scripts. The new tools wrap the ppt-master CLI pipeline (project init → import sources → read files → save design spec → save speaker notes → save SVG slides → compile to .pptx) as MCP tools, all enforcing MCP Hub authorization via the existing run_mcp_hub_authorized pattern.",
+
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "bootstrap_repo": false,
+  "repo_bootstrap_required": false,
+
+  "repo_snapshot": {
+    "provider": "github",
+    "remote_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "current_branch": "task/pptx-creation-server",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/pptx-creation-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "git_status": [],
+    "recent_commits": [
+      "13100f9 feat: add 10 basic general-purpose tools",
+      "ca3b48d feat: House Jobs MCP server with 6 tools",
+      "1a58be3 feat: implement House Jobs MCP server",
+      "2321231 Initial commit"
+    ],
+    "workflow_files": []
+  },
+
+  "repo_contract": {
+    "target_repo": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "working_branch": "task/pptx-creation-server",
+    "default_branch": "main",
+    "protected_branch_policy": "All coding happens exclusively on task/pptx-creation-server. No direct commits to main, Staging, deploy/Staging, or any protected branch. After QC passes, promote to Staging and deploy/Staging via merge.",
+    "promotion_required": true,
+    "promotion_targets": ["Staging", "deploy/Staging"],
+    "remote_push_required": true,
+    "remote_push_targets": ["task/pptx-creation-server", "Staging", "deploy/Staging"],
+    "remote_verification": "After pushing, verify remote refs exist via `git ls-remote origin task/pptx-creation-server Staging deploy/Staging`"
+  },
+
+  "runtime_entrypoint": {
+    "command": "uv run mcp-gateway",
+    "module": "server.main:main",
+    "transport": "streamable-http",
+    "path": "/mcp",
+    "host_env": "MCP_HOST",
+    "port_env": "MCP_PORT",
+    "default_host": "0.0.0.0",
+    "default_port": 8000
+  },
+
+  "server_registry": {
+    "type": "single_server",
+    "registry_source": "server/main.py",
+    "note": "All tools (existing + new) are registered on a single FastMCP instance in server/main.py"
+  },
+
+  "servers": [
+    {
+      "id": "house_jobs_mcp",
+      "name": "house_jobs_mcp",
+      "module": "server.main",
+      "factory": "server.main:mcp",
+      "path": "/mcp",
+      "existing_tools": [
+        "list_jobs", "get_job", "create_job", "update_job", "delete_job", "check_api_health",
+        "echo", "get_current_time", "generate_uuid", "calculate", "convert_temperature",
+        "text_summary", "count_words", "validate_email", "encode_base64", "decode_base64"
+      ],
+      "new_tools": [
+        "pptx_create_project", "pptx_import_sources", "pptx_read_file",
+        "pptx_save_design_spec", "pptx_save_speaker_notes", "pptx_save_svg_slides",
+        "pptx_compile"
+      ],
+      "total_tools_after_change": 23
+    }
+  ],
+
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+
+  "current_capabilities": {
+    "existing_tools": [
+      {"name": "list_jobs", "category": "house_jobs", "read_only": true},
+      {"name": "get_job", "category": "house_jobs", "read_only": true},
+      {"name": "create_job", "category": "house_jobs", "read_only": false},
+      {"name": "update_job", "category": "house_jobs", "read_only": false},
+      {"name": "delete_job", "category": "house_jobs", "read_only": false},
+      {"name": "check_api_health", "category": "house_jobs", "read_only": true},
+      {"name": "echo", "category": "basic", "read_only": true},
+      {"name": "get_current_time", "category": "basic", "read_only": true},
+      {"name": "generate_uuid", "category": "basic", "read_only": true},
+      {"name": "calculate", "category": "basic", "read_only": true},
+      {"name": "convert_temperature", "category": "basic", "read_only": true},
+      {"name": "text_summary", "category": "basic", "read_only": true},
+      {"name": "count_words", "category": "basic", "read_only": true},
+      {"name": "validate_email", "category": "basic", "read_only": true},
+      {"name": "encode_base64", "category": "basic", "read_only": true},
+      {"name": "decode_base64", "category": "basic", "read_only": true}
+    ],
+    "existing_auth_module": "server/mcp_hub_auth.py",
+    "existing_auth_pattern": "run_mcp_hub_authorized(ctx, tool_name, impl_fn, *args) with try/except McpHubAuthorizationError"
+  },
+
+  "target_paths": {
+    "new_files": [
+      "server/ppt_engine/__init__.py",
+      "server/ppt_engine/project_manager.py",
+      "server/ppt_engine/project_utils.py",
+      "server/ppt_engine/console_encoding.py",
+      "server/ppt_engine/config.py",
+      "server/ppt_engine/total_md_split.py",
+      "server/ppt_engine/finalize_svg.py",
+      "server/ppt_engine/svg_finalize/__init__.py",
+      "server/ppt_engine/svg_finalize/ (vendored from ppt-master/scripts/svg_finalize/)",
+      "server/ppt_engine/svg_to_pptx.py",
+      "server/ppt_engine/svg_to_pptx/__init__.py",
+      "server/ppt_engine/svg_to_pptx/ (vendored from ppt-master/scripts/svg_to_pptx/)",
+      "server/ppt_engine/source_to_md/__init__.py",
+      "server/ppt_engine/source_to_md/pdf_to_md.py",
+      "server/ppt_engine/source_to_md/doc_to_md.py",
+      "server/ppt_engine/source_to_md/web_to_md.py",
+      "server/ppt_engine/source_to_md/excel_to_md.py",
+      "server/ppt_engine/source_to_md/ppt_to_md.py",
+      "server/ppt_engine/templates/layouts/ (vendored from ppt-master/templates/layouts/)",
+      "tests/test_pptx_tools.py",
+      ".env.example"
+    ],
+    "modified_files": [
+      "server/main.py",
+      "pyproject.toml",
+      "README.md",
+      ".gitignore"
+    ]
+  },
+
+  "tools": [
+    {
+      "name": "pptx_create_project",
+      "purpose": "Initialize a new PowerPoint presentation workspace by calling project_manager.py init. Creates the project directory structure, config files, and default templates.",
+      "read_only": false,
+      "destructive": false,
+      "idempotent": false,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the presentation project (e.g., 'Q4-Review')"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"},
+        "slide_format": {"type": "string", "required": false, "description": "Slide canvas format. Defaults to '16x9'"}
+      },
+      "engine_script": "project_manager.py init",
+      "error_handling": "Return error JSON if project directory already exists or if output_dir is not writable. Validate project_name does not contain path traversal characters.",
+      "security_notes": "Sanitize project_name and output_dir — reject path traversal sequences (../) and absolute paths outside the allowed base directory."
+    },
+    {
+      "name": "pptx_import_sources",
+      "purpose": "Import source files or URLs into the presentation project workspace via project_manager.py import-sources. Converts PDF, DOCX, web pages, Excel, and PPTX files to markdown using the source_to_md converters.",
+      "read_only": false,
+      "destructive": false,
+      "idempotent": false,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the target project"},
+        "sources": {"type": "array", "required": true, "description": "Array of source paths or URLs to import (e.g., ['/path/to/file.pdf', 'https://example.com/page'])"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"}
+      },
+      "engine_script": "project_manager.py import-sources",
+      "error_handling": "Return per-source import results (success/failure). Report which sources were converted and which failed.",
+      "security_notes": "Validate source paths — reject absolute paths outside allowed directories for file imports. For URL imports, only allow http/https schemes. Rate limit: no explicit rate limit on local file reads; web imports subject to upstream server rate limits."
+    },
+    {
+      "name": "pptx_read_file",
+      "purpose": "Safely read a file within the presentation project workspace. Used by LLM agents to inspect imported sources, design specs, speaker notes, or SVG slides.",
+      "read_only": true,
+      "destructive": false,
+      "idempotent": true,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the project"},
+        "file_path": {"type": "string", "required": true, "description": "Relative path within the project workspace (e.g., 'sources/chapter1.md', 'design_spec.md')"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"}
+      },
+      "engine_script": "N/A (direct file read with validation)",
+      "error_handling": "Return error if file does not exist, file_path escapes the project directory via path traversal, or file exceeds 1MB.",
+      "security_notes": "CRITICAL — resolve the full path and verify it is under the project directory. Reject any path that escapes via ../ or symlink tricks. This is a read-only operation but must prevent directory traversal attacks."
+    },
+    {
+      "name": "pptx_save_design_spec",
+      "purpose": "Save a design specification (JSON or markdown) to the project workspace. Defines slide layouts, themes, and structural plan for the presentation.",
+      "read_only": false,
+      "destructive": false,
+      "idempotent": false,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the project"},
+        "content": {"type": "string", "required": true, "description": "Design specification content (JSON or markdown)"},
+        "format": {"type": "string", "required": false, "description": "Format: 'json' or 'markdown'. Defaults to 'markdown'"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"}
+      },
+      "engine_script": "N/A (direct file write with validation)",
+      "error_handling": "Return error if project does not exist or content exceeds 500KB. Validate format is 'json' or 'markdown'.",
+      "security_notes": "Write only to the designated design_spec file within the project directory."
+    },
+    {
+      "name": "pptx_save_speaker_notes",
+      "purpose": "Save speaker notes (total.md) to the project workspace. The notes define the narrative for each slide.",
+      "read_only": false,
+      "destructive": false,
+      "idempotent": false,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the project"},
+        "content": {"type": "string", "required": true, "description": "Speaker notes content in markdown format (total.md format)"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"}
+      },
+      "engine_script": "N/A (direct file write with validation)",
+      "error_handling": "Return error if project does not exist or content exceeds 1MB.",
+      "security_notes": "Write only to the designated total.md file within the project directory."
+    },
+    {
+      "name": "pptx_save_svg_slides",
+      "purpose": "Save SVG slide layout files to the project workspace. Each SVG defines the visual layout of a single slide.",
+      "read_only": false,
+      "destructive": false,
+      "idempotent": false,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the project"},
+        "slides": {"type": "array", "required": true, "description": "Array of objects with 'slide_number' (int) and 'svg_content' (string) fields"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"}
+      },
+      "engine_script": "N/A (direct file write with validation)",
+      "error_handling": "Return error if project does not exist, slide_number is invalid (must be positive int), or any svg_content exceeds 2MB.",
+      "security_notes": "Write only to the slides/ subdirectory within the project. Validate SVG content does not contain external resource references (e.g., <img src='http://...'>) that could be SSRF vectors."
+    },
+    {
+      "name": "pptx_compile",
+      "purpose": "Compile the presentation: run the finalize_svg, total_md_split, and svg_to_pptx pipeline to produce a final .pptx file.",
+      "read_only": false,
+      "destructive": false,
+      "idempotent": false,
+      "input_schema": {
+        "project_name": {"type": "string", "required": true, "description": "Name of the project to compile"},
+        "output_dir": {"type": "string", "required": false, "description": "Base directory for the project workspace. Defaults to './pptx_projects/'"},
+        "output_filename": {"type": "string", "required": false, "description": "Custom output .pptx filename. Defaults to '<project_name>.pptx'"}
+      },
+      "engine_script": "finalize_svg.py → total_md_split.py → svg_to_pptx.py pipeline",
+      "error_handling": "Return pipeline status per stage (finalize_svg, total_md_split, svg_to_pptx). Report which stage succeeded/failed with details. Return path to output .pptx on success.",
+      "security_notes": "Validate project exists before running pipeline. The svg_to_pptx pipeline uses python-pptx, Pillow, svglib, reportlab — all run locally. No external network calls."
+    }
+  ],
+
+  "resources": [],
+  "prompts": [],
+
+  "dependencies": {
+    "existing": [
+      "mcp>=1.0",
+      "httpx>=0.27",
+      "pydantic>=2.0",
+      "python-dotenv>=1.0"
+    ],
+    "new": [
+      "python-pptx>=0.6.21",
+      "Pillow>=10.0",
+      "svglib>=1.5",
+      "reportlab>=4.0",
+      "PyMuPDF>=1.23",
+      "mammoth>=1.7",
+      "markdownify>=0.12",
+      "openpyxl>=3.1",
+      "beautifulsoup4>=4.12",
+      "lxml>=5.0"
+    ],
+    "dev_existing": [
+      "pytest>=9.1.1"
+    ],
+    "notes": "requests is a transitive dependency of several new packages (PyMuPDF, mammoth, etc.) — no need to add explicitly. lxml is needed by svglib and reportlab."
+  },
+
+  "environment": {
+    "existing_vars": [
+      "HOUSE_JOBS_API_URL", "HOUSE_JOBS_AUTH_MODE", "HOUSE_JOBS_AUTH_URL",
+      "HOUSE_JOBS_CLIENT_ID", "HOUSE_JOBS_CLIENT_SECRET",
+      "HOUSE_JOBS_DEV_USERNAME", "HOUSE_JOBS_DEV_PASSWORD",
+      "HOUSE_JOBS_REQUEST_TIMEOUT_SECONDS",
+      "MCP_HUB_URL", "MCP_SERVER_KEY", "MCP_RUNTIME_SECRET",
+      "MCP_HUB_TIMEOUT_SECONDS", "MCP_HOST", "MCP_PORT"
+    ],
+    "new_vars": [
+      "PPTX_DEFAULT_OUTPUT_DIR"
+    ],
+    "new_vars_details": [
+      {
+        "name": "PPTX_DEFAULT_OUTPUT_DIR",
+        "required": false,
+        "default": "./pptx_projects",
+        "description": "Base directory for all PowerPoint project workspaces"
+      }
+    ]
+  },
+
+  "authorization": {
+    "provider": "mcp-hub",
+    "contract": "mcp-builder/reference/mcp_hub_authorization.md",
+    "client_key_header": "X-MCP-API-Key",
+    "hub_url_env": "MCP_HUB_URL",
+    "server_key_env": "MCP_SERVER_KEY",
+    "runtime_secret_env": "MCP_RUNTIME_SECRET",
+    "fail_closed": true,
+    "tests_required": true,
+    "existing_implementation": "server/mcp_hub_auth.py (already present, no changes needed)",
+    "pattern": "run_mcp_hub_authorized(ctx, tool_name, impl_fn, params) wrapped in try/except McpHubAuthorizationError",
+    "note": "All 7 new pptx_* tools must use the same MCP Hub auth pattern as the existing 16 tools. The existing server/mcp_hub_auth.py module is reused — no copy or adaptation needed."
+  },
+
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Vendor ppt-master engine scripts into server/ppt_engine/",
+      "description": "Clone hugohe3/ppt-master from GitHub and vendor the engine scripts into server/ppt_engine/. Create the directory structure:\n- server/ppt_engine/__init__.py\n- server/ppt_engine/project_manager.py (from scripts/project_manager.py)\n- server/ppt_engine/project_utils.py (from scripts/project_utils.py)\n- server/ppt_engine/console_encoding.py (from scripts/console_encoding.py)\n- server/ppt_engine/config.py (from scripts/config.py)\n- server/ppt_engine/total_md_split.py (from scripts/total_md_split.py)\n- server/ppt_engine/finalize_svg.py (from scripts/finalize_svg.py)\n- server/ppt_engine/svg_finalize/ (from scripts/svg_finalize/)\n- server/ppt_engine/svg_to_pptx.py (from scripts/svg_to_pptx.py)\n- server/ppt_engine/svg_to_pptx/ (from scripts/svg_to_pptx/)\n- server/ppt_engine/source_to_md/ (from scripts/source_to_md/)\n- server/ppt_engine/templates/layouts/ (from templates/layouts/)\n\nFix any sys.path.insert calls to use proper relative imports. The vendored scripts use sys.path.insert for sibling imports — convert to proper package imports or adjust sys.path to point to the new location.",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "All engine scripts are present under server/ppt_engine/",
+        "Python syntax check passes: python -m py_compile server/ppt_engine/*.py",
+        "Import chain works: from server.ppt_engine.project_manager import ... succeeds",
+        "No hardcoded paths from original repo remain (e.g., absolute paths to ~/skills/ppt-master)"
+      ],
+      "verification": "python -c 'from server.ppt_engine import project_manager, config, project_utils' && echo OK"
+    },
+    {
+      "id": 2,
+      "title": "Add new dependencies to pyproject.toml",
+      "description": "Append the following new dependencies to the [project] dependencies section in pyproject.toml:\n- python-pptx>=0.6.21\n- Pillow>=10.0\n- svglib>=1.5\n- reportlab>=4.0\n- PyMuPDF>=1.23\n- mammoth>=1.7\n- markdownify>=0.12\n- openpyxl>=3.1\n- beautifulsoup4>=4.12\n- lxml>=5.0\n\nRun `uv sync` to install and update uv.lock.",
+      "dependencies": [1],
+      "acceptance_criteria": [
+        "All new dependencies appear in pyproject.toml under [project] dependencies",
+        "uv sync completes without errors",
+        "uv.lock is updated with new dependency tree"
+      ],
+      "verification": "uv sync && echo OK"
+    },
+    {
+      "id": 3,
+      "title": "Add PowerPoint tool implementations to server/main.py",
+      "description": "Add 7 new PowerPoint tools to server/main.py alongside the existing 16 tools. Follow the existing pattern exactly:\n\n1. Add Pydantic input models for each tool (after existing models, before tool implementation functions)\n2. Add private _impl functions (after existing _impl functions)\n3. Add @mcp.tool decorated functions with MCP Hub auth enforcement (after existing tool definitions, before the entrypoint)\n\nPattern for each tool:\n- Pydantic model: class PptxCreateProjectInput(BaseModel)\n- Impl function: async def _pptx_create_project_impl(params: PptxCreateProjectInput) -> str\n- MCP tool: @mcp.tool(annotations={...}) async def pptx_create_project(params: PptxCreateProjectInput, ctx: Context) -> str\n\nAll tools must use run_mcp_hub_authorized(ctx, \"tool_name\", _impl_fn, params) wrapped in try/except McpHubAuthorizationError.\n\nKey implementation details:\n- pptx_create_project: calls project_manager.py init logic programmatically (not subprocess)\n- pptx_import_sources: calls project_manager.py import-sources logic programmatically\n- pptx_read_file: direct file read with path traversal validation\n- pptx_save_design_spec: direct file write to design_spec file\n- pptx_save_speaker_notes: direct file write to total.md\n- pptx_save_svg_slides: direct file write to slides/ directory\n- pptx_compile: runs finalize_svg → total_md_split → svg_to_pptx pipeline programmatically\n\nDo NOT use subprocess to call the engine scripts — import them as modules and call their functions directly.",
+      "dependencies": [1, 2],
+      "acceptance_criteria": [
+        "All 7 new tools are registered on the existing FastMCP instance",
+        "All 7 new tools use run_mcp_hub_authorized pattern",
+        "Existing 16 tools remain unchanged and functional",
+        "main.py syntax check passes: python -m py_compile server/main.py",
+        "main.py does not exceed ~1200 lines (split into server/main.py and server/ppt_tools.py if needed)",
+        "All tool names follow pptx_* prefix convention",
+        "Path traversal protection in pptx_read_file rejects ../ sequences"
+      ],
+      "verification": "python -m py_compile server/main.py && python -c 'from server.main import pptx_create_project, pptx_import_sources, pptx_read_file, pptx_save_design_spec, pptx_save_speaker_notes, pptx_save_svg_slides, pptx_compile' && echo OK"
+    },
+    {
+      "id": 4,
+      "title": "Update .env.example with new environment variables",
+      "description": "Append PPTX_DEFAULT_OUTPUT_DIR to .env.example. Keep all existing variables intact.",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "PPTX_DEFAULT_OUTPUT_DIR=./pptx_projects is added to .env.example",
+        "All existing env vars remain unchanged"
+      ],
+      "verification": "grep PPTX_DEFAULT_OUTPUT_DIR .env.example"
+    },
+    {
+      "id": 5,
+      "title": "Update README.md with PowerPoint tools documentation",
+      "description": "Add a new 'PowerPoint Tools' section to README.md documenting all 7 new tools with:\n- Tool name, description, input parameters, annotations\n- Example requests/responses\n- Update the environment variables table to include PPTX_DEFAULT_OUTPUT_DIR\n- Add the new dependencies to any dependency list\n- Update the Quick Start section to mention the PowerPoint capabilities\n- Do NOT remove or modify existing House Jobs and basic tools documentation",
+      "dependencies": [3],
+      "acceptance_criteria": [
+        "README.md contains a 'PowerPoint Tools' section with all 7 tools documented",
+        "Environment variables table includes PPTX_DEFAULT_OUTPUT_DIR",
+        "Existing documentation for House Jobs and basic tools is preserved",
+        "README mentions python-pptx and other new dependencies"
+      ],
+      "verification": "grep -c 'pptx_' README.md"
+    },
+    {
+      "id": 6,
+      "title": "Update .gitignore for PowerPoint artifacts",
+      "description": "Add entries to .gitignore for:\n- pptx_projects/ (default output directory)\n- *.pptx\n- *.svg (generated slide SVGs)\n- server/ppt_engine/templates/layouts/__pycache__/",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "pptx_projects/ is in .gitignore",
+        "*.pptx is in .gitignore"
+      ],
+      "verification": "grep pptx_projects .gitignore && grep '\\*.pptx' .gitignore"
+    },
+    {
+      "id": 7,
+      "title": "Write tests for new PowerPoint tools",
+      "description": "Create tests/test_pptx_tools.py following the existing test patterns in tests/test_tools.py:\n\n1. **Auth enforcement tests** (TestPptxToolAuthEnforcement): Test that each of the 7 new tools returns 'Authorization denied' when MCP Hub auth fails (ctx.request_context = None, so no API key extracted). Follow the pattern from TestBasicToolAuthEnforcement.\n\n2. **Input validation tests** (TestPptxToolInputValidation): Test Pydantic model validation for each tool — required fields, constraints, defaults.\n\n3. **Response format tests** (TestPptxToolResponseFormat): Test that the _impl functions return valid JSON strings with expected keys. Mock the engine modules.\n\n4. **Path traversal tests** (TestPptxReadFileSecurity): Test that pptx_read_file rejects paths containing ../ or absolute paths outside the project directory.\n\n5. **Error handling tests** (TestPptxToolErrorHandling): Test error responses for missing projects, invalid inputs, and engine failures.",
+      "dependencies": [3],
+      "acceptance_criteria": [
+        "tests/test_pptx_tools.py exists and passes: python -m pytest tests/test_pptx_tools.py -v",
+        "Auth enforcement tests cover all 7 new tools (7 test methods)",
+        "Input validation tests cover required fields and constraints for all 7 tools",
+        "Path traversal tests prove ../ rejection in pptx_read_file",
+        "Response format tests verify JSON output from _impl functions",
+        "Tests follow the same FakeHubClient/FakeHubResponse pattern as existing tests"
+      ],
+      "verification": "python -m pytest tests/test_pptx_tools.py -v"
+    },
+    {
+      "id": 8,
+      "title": "Run full test suite and verify regression",
+      "description": "Run the complete test suite to verify no regressions:\n- python -m pytest tests/ -v\n- Verify all existing tests still pass (House Jobs auth, basic tools auth, input validation, response format)\n- Verify new PowerPoint tests pass\n- Verify list_tools returns 23 tools total (16 existing + 7 new)",
+      "dependencies": [7],
+      "acceptance_criteria": [
+        "All existing tests pass without modification",
+        "All new tests pass",
+        "No test failures or errors",
+        "Total tool count is 23"
+      ],
+      "verification": "python -m pytest tests/ -v --tb=short"
+    },
+    {
+      "id": 9,
+      "title": "Commit changes to task branch",
+      "description": "Stage and commit all changes with a descriptive commit message. Use multiple commits if appropriate (e.g., one for vendored engine, one for tools, one for tests/docs).",
+      "dependencies": [8],
+      "acceptance_criteria": [
+        "All changes committed to task/pptx-creation-server branch",
+        "git status is clean after commit",
+        "Commit messages are descriptive"
+      ],
+      "verification": "git status --short && git log --oneline -3"
+    },
+    {
+      "id": 10,
+      "title": "Push task branch to remote",
+      "description": "Push task/pptx-creation-server to origin for remote verification.",
+      "dependencies": [9],
+      "acceptance_criteria": [
+        "task/pptx-creation-server exists on remote",
+        "git ls-remote origin task/pptx-creation-server returns a ref"
+      ],
+      "verification": "git push origin task/pptx-creation-server && git ls-remote origin task/pptx-creation-server"
+    },
+    {
+      "id": 11,
+      "title": "Promote to Staging and deploy/Staging after QC passes",
+      "description": "After QC validation passes, merge task/pptx-creation-server into Staging, then merge Staging into deploy/Staging. Push both branches to remote.",
+      "dependencies": [10],
+      "acceptance_criteria": [
+        "Staging branch contains the PowerPoint tools changes",
+        "deploy/Staging branch contains the PowerPoint tools changes",
+        "Both branches pushed to remote",
+        "Remote refs verified via git ls-remote origin Staging deploy/Staging"
+      ],
+      "verification": "git ls-remote origin Staging deploy/Staging"
+    }
+  ],
+
+  "risks": [
+    {
+      "risk": "main.py file growth",
+      "description": "Adding 7 new tools with Pydantic models, impl functions, and MCP tool decorators will add ~400-500 lines to main.py (currently 887 lines). This would push it to ~1300-1400 lines.",
+      "mitigation": "Extract the 7 new PowerPoint tool definitions (models + impls + decorators) into a separate server/ppt_tools.py module imported by main.py. This keeps main.py focused and the new tools in a dedicated module. Alternatively, keep them in main.py if the total stays under ~1200 lines.",
+      "severity": "medium"
+    },
+    {
+      "risk": "ppt-master script compatibility",
+      "description": "The vendored ppt-master scripts may have hardcoded paths, CLI-only entrypoints, or sys.path.insert calls that break when moved into the server/ppt_engine/ package.",
+      "mitigation": "Audit all imported scripts for hardcoded paths and sys.path.insert calls. Convert sys.path.insert to proper package imports. Wrap CLI entrypoints (if __name__ == '__main__') to be callable as functions. Test imports after vendoring.",
+      "severity": "high"
+    },
+    {
+      "risk": "Dependency conflicts with PyMuPDF",
+      "description": "PyMuPDF (fitz) is a C-extension package that may have build issues on some platforms. It also pulls in large native dependencies.",
+      "mitigation": "Test `uv sync` with PyMuPDF on the target platform. If build fails, consider making PyMuPDF optional and gracefully degrading PDF import when unavailable.",
+      "severity": "medium"
+    },
+    {
+      "risk": "Path traversal in pptx_read_file and file write tools",
+      "description": "pptx_read_file, pptx_save_design_spec, pptx_save_speaker_notes, and pptx_save_svg_slides all accept project_name and output_dir parameters that could be exploited for path traversal.",
+      "mitigation": "Implement a path validation helper that resolves the full path and verifies it stays within the allowed base directory. Reject any path containing ../ or symlinks pointing outside. Use os.path.realpath() for resolution.",
+      "severity": "high"
+    },
+    {
+      "risk": "ppt-master license compatibility",
+      "description": "The ppt-master scripts may have a license that is incompatible with the MCP server's intended distribution.",
+      "mitigation": "Check the LICENSE file in hugohe3/ppt-master. If it requires attribution, add a NOTICE file. If it is incompatible, flag as a blocker.",
+      "severity": "medium"
+    },
+    {
+      "risk": "Large SVG content in pptx_save_svg_slides",
+      "description": "LLM agents may generate very large SVG strings that exceed memory limits or cause slow processing.",
+      "mitigation": "Enforce a per-slide SVG size limit (e.g., 2MB) in the input schema. Return an error if exceeded.",
+      "severity": "low"
+    }
+  ],
+
+  "open_questions": [
+    {
+      "question": "Should pptx_compile return the .pptx file path or the file content?",
+      "status": "open",
+      "default_assumption": "Return the file path to the generated .pptx file. The file is written to the project workspace and the tool returns the absolute path. Clients can then use pptx_read_file or download mechanisms to access it."
+    },
+    {
+      "question": "Should the pptx_* tools enforce a per-project concurrency limit?",
+      "status": "open",
+      "default_assumption": "No concurrency limit in v1. If multiple requests target the same project simultaneously, last-write-wins behavior applies."
+    },
+    {
+      "question": "What is the ppt-master license?",
+      "status": "open",
+      "default_assumption": "MIT or Apache 2.0 (common for open-source CLI tools). Needs verification before vendoring."
+    }
+  ],
+
+  "acceptance_criteria": [
+    "All 7 new PowerPoint tools are registered and functional on the existing FastMCP server",
+    "All 7 new tools enforce MCP Hub authorization via run_mcp_hub_authorized",
+    "All 16 existing tools remain unchanged and functional",
+    "list_tools returns 23 total tools (16 existing + 7 new)",
+    "python -m py_compile server/main.py passes without errors",
+    "All tests pass: python -m pytest tests/ -v",
+    "README.md documents all 7 new tools with examples",
+    ".env.example includes PPTX_DEFAULT_OUTPUT_DIR",
+    "pyproject.toml includes all new dependencies",
+    "pptx_read_file rejects path traversal attempts (../)",
+    "Vendored engine scripts import correctly from server/ppt_engine/",
+    "No subprocess calls — all engine interactions use direct Python imports",
+    "Changes committed to task/pptx-creation-server branch",
+    "Branch pushed to remote after QC passes",
+    "Promotion to Staging and deploy/Staging after QC passes"
+  ],
+
+  "validation_plan": {
+    "unit_tests": [
+      "Run full test suite: python -m pytest tests/ -v",
+      "Verify existing test count unchanged (no regressions in existing tests)",
+      "Verify new test count: at least 7 auth tests + 7 input validation tests + 7 response format tests + 3 path traversal tests + 3 error handling tests = 27+ new tests",
+      "Verify all tests pass with exit code 0"
+    ],
+    "mcp_lifecycle_validation": {
+      "description": "Validate the full MCP lifecycle over streamable-http for the new tools",
+      "steps": [
+        "1. Start the server: uv run mcp-gateway",
+        "2. Initialize: POST /mcp with JSON-RPC initialize request — verify server info and capabilities",
+        "3. list_tools: POST /mcp with tools/list — verify 23 tools returned (16 existing + 7 new pptx_* tools)",
+        "4. Verify each pptx_* tool appears in list_tools with correct name, description, and inputSchema",
+        "5. call_tool for each pptx_* tool with valid auth header (X-MCP-API-Key: mcpk...) — verify tool executes and returns expected JSON response",
+        "6. call_tool for each pptx_* tool WITHOUT auth header — verify 'Authorization denied' response",
+        "7. call_tool for each pptx_* tool with invalid auth header — verify 'Authorization denied' response"
+      ]
+    },
+    "mcp_hub_authorization_validation": {
+      "description": "Validate MCP Hub authorization enforcement for all 7 new tools",
+      "test_cases": [
+        {
+          "name": "No API key → denied",
+          "description": "Call each pptx_* tool without X-MCP-API-Key header — expect authorization denied, tool implementation NOT executed"
+        },
+        {
+          "name": "Invalid API key → denied",
+          "description": "Call each pptx_* tool with X-MCP-API-Key: mcpk.invalid — Hub returns allowed=false — expect authorization denied"
+        },
+        {
+          "name": "Valid key without tool scope → denied",
+          "description": "Call each pptx_* tool with valid key that lacks scope for that tool — Hub returns allowed=false — expect authorization denied"
+        },
+        {
+          "name": "Valid key with tool scope → allowed",
+          "description": "Call each pptx_* tool with valid key that has scope — Hub returns allowed=true — expect tool executes and returns result"
+        },
+        {
+          "name": "Hub unavailable → denied",
+          "description": "Call each pptx_* tool with Hub unreachable (MCP_HUB_URL pointing to invalid host) — expect authorization denied, NOT tool execution"
+        }
+      ]
+    },
+    "regression_validation": {
+      "description": "Verify existing tools still work after adding PowerPoint tools",
+      "steps": [
+        "1. list_tools returns 23 tools (not fewer, not more)",
+        "2. call_tool for list_jobs with valid auth — returns job list JSON",
+        "3. call_tool for echo with valid auth — returns echoed message",
+        "4. call_tool for calculate with valid auth — returns calculation result",
+        "5. Verify existing House Jobs tools still call the API correctly",
+        "6. Verify existing basic tools still return correct results"
+      ]
+    },
+    "security_validation": {
+      "description": "Validate path traversal protection in pptx_read_file",
+      "test_cases": [
+        {
+          "name": "Path traversal with ../ rejected",
+          "description": "Call pptx_read_file with file_path='../../etc/passwd' — expect error response, NOT file contents"
+        },
+        {
+          "name": "Absolute path outside project rejected",
+          "description": "Call pptx_read_file with file_path='/etc/passwd' — expect error response"
+        },
+        {
+          "name": "Valid relative path allowed",
+          "description": "Call pptx_read_file with file_path='sources/chapter1.md' in an existing project — expect file contents"
+        }
+      ]
+    },
+    "endpoint_validation": {
+      "description": "Validate the shared runtime entrypoint serves all tools",
+      "steps": [
+        "1. All 23 tools are served over the single /mcp endpoint",
+        "2. No additional endpoints are exposed",
+        "3. Server binds to 0.0.0.0:8000 by default (configurable via MCP_HOST/MCP_PORT)"
+      ]
+    }
+  },
+
+  "ci_cd_impact": {
+    "ci_workflow_changes": "No CI workflow files currently exist in the repo. No CI workflow changes are needed for this change. If CI is added in a future change, it should cover: python -m pytest tests/ -v, python -m py_compile server/main.py, and uv sync.",
+    "dependency_changes": "pyproject.toml is updated with 10 new dependencies. uv sync must be run after changes. uv.lock will be regenerated.",
+    "release_changes": "No release process changes needed. The server entrypoint (uv run mcp-gateway) remains unchanged. The new tools are additive to the existing server.",
+    "deployment_changes": "No deployment changes needed. The server still runs on streamable-http on /mcp. New dependencies will be installed via uv sync in the deployment environment.",
+    "promotion": "After QC passes, merge task/pptx-creation-server into Staging, then Staging into deploy/Staging. Push all three branches to origin.",
+    "remote_verification": "After pushing, verify via git ls-remote origin task/pptx-creation-server Staging deploy/Staging"
+  }
+}

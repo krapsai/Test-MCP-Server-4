@@ -1,0 +1,509 @@
+{
+  "change_summary": "Build a Python MCP Server for House Jobs REST API management — tools for listing, viewing, creating, updating, deleting jobs, and checking API health. Exposed over streamable-http with MCP Hub authorization enforcement on every tool call.",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "bootstrap_repo": true,
+  "repo_bootstrap_required": false,
+  "repo_snapshot": {
+    "provider": "github",
+    "remote_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "current_branch": "task/house-jobs-mcp",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/house-jobs-mcp": false,
+      "Staging": false,
+      "deploy/Staging": false
+    },
+    "git_status": [],
+    "recent_commits": ["2321231 Initial commit"],
+    "workflow_files": [],
+    "bootstrap_commit_sha": "2321231fe3994c71be0e95a6d48844b1e3ff5281"
+  },
+  "repo_contract": {
+    "target_repo": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "provider": "github",
+    "default_branch": "main",
+    "working_branch": "task/house-jobs-mcp",
+    "protected_branch_policy": "No direct pushes to main, master, develop, dev, production, prod, Staging, deploy/Staging, release/*",
+    "coding_branch": "task/house-jobs-mcp",
+    "qc_promotion": ["Staging", "deploy/Staging"],
+    "remote_push_required": true,
+    "remote_verification": "After push, verify remote refs exist for task/house-jobs-mcp, Staging, and deploy/Staging using `git ls-remote`"
+  },
+  "runtime_entrypoint": {
+    "command": "uv run mcp-gateway",
+    "module": "server.main",
+    "transport": "streamable-http",
+    "host": "0.0.0.0",
+    "port": 8000,
+    "streamable_http_path": "/mcp"
+  },
+  "server_registry": {
+    "source": "inline",
+    "servers": ["house_jobs_mcp"]
+  },
+  "servers": [
+    {
+      "id": "house_jobs_mcp",
+      "name": "house_jobs_mcp",
+      "module": "server.main",
+      "factory": "mcp",
+      "path": "/mcp",
+      "description": "MCP server exposing House Jobs REST API management tools",
+      "tools": ["list_jobs", "get_job", "create_job", "update_job", "delete_job", "check_api_health"]
+    }
+  ],
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "current_capabilities": {
+    "tools": [],
+    "resources": [],
+    "prompts": []
+  },
+  "target_paths": {
+    "server_package": "server",
+    "main_module": "server/main.py",
+    "client_module": "server/client.py",
+    "auth_helper_module": "server/mcp_hub_auth.py",
+    "pyproject_toml": "pyproject.toml",
+    "env_example": ".env.example",
+    "readme": "README.md",
+    "tests": "tests",
+    "auth_contract_test": "tests/test_mcp_hub_auth.py",
+    "client_test": "tests/test_client.py",
+    "tools_test": "tests/test_tools.py"
+  },
+  "tools": [
+    {
+      "name": "list_jobs",
+      "purpose": "List all house jobs with optional pagination and filtering",
+      "read_only": true,
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": true,
+      "input_schema": {
+        "limit": {"type": "integer", "default": 20, "ge": 1, "le": 100, "description": "Maximum number of jobs to return"},
+        "offset": {"type": "integer", "default": 0, "ge": 0, "description": "Number of jobs to skip for pagination"}
+      },
+      "api_call": "GET /api/jobs",
+      "error_handling": "Returns empty list on 200 with no jobs; actionable messages on 401/403/404/429/500"
+    },
+    {
+      "name": "get_job",
+      "purpose": "View detailed information for a single house job by ID",
+      "read_only": true,
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": true,
+      "input_schema": {
+        "job_id": {"type": "string", "description": "Unique identifier of the job (e.g., 'job-abc123')"}
+      },
+      "api_call": "GET /api/jobs/{job_id}",
+      "error_handling": "Returns actionable 404 message if job not found; handles auth errors"
+    },
+    {
+      "name": "create_job",
+      "purpose": "Create a new house job with required and optional fields",
+      "read_only": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": true,
+      "input_schema": {
+        "title": {"type": "string", "description": "Title/description of the job"},
+        "description": {"type": "string", "description": "Detailed description of the job"},
+        "status": {"type": "string", "description": "Initial status of the job (e.g., 'open', 'in_progress', 'completed')"},
+        "priority": {"type": "string", "description": "Priority level (e.g., 'low', 'medium', 'high', 'urgent')"},
+        "assigned_to": {"type": "string", "description": "User ID or name to assign the job to"}
+      },
+      "api_call": "POST /api/jobs",
+      "error_handling": "Returns server validation errors; handles 401/403/422/500"
+    },
+    {
+      "name": "update_job",
+      "purpose": "Update editable fields of an existing house job",
+      "read_only": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": true,
+      "input_schema": {
+        "job_id": {"type": "string", "description": "Unique identifier of the job to update"},
+        "title": {"type": "string", "optional": true, "description": "New title for the job"},
+        "description": {"type": "string", "optional": true, "description": "New description for the job"},
+        "status": {"type": "string", "optional": true, "description": "New status for the job"},
+        "priority": {"type": "string", "optional": true, "description": "New priority level"},
+        "assigned_to": {"type": "string", "optional": true, "description": "New assignee"}
+      },
+      "api_call": "PATCH /api/jobs/{job_id}",
+      "error_handling": "Returns server validation errors; handles 401/403/404/422/500"
+    },
+    {
+      "name": "delete_job",
+      "purpose": "Delete a house job by ID",
+      "read_only": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": true,
+      "input_schema": {
+        "job_id": {"type": "string", "description": "Unique identifier of the job to delete"}
+      },
+      "api_call": "DELETE /api/jobs/{job_id}",
+      "error_handling": "Returns actionable 404 if not found; handles 401/403/500"
+    },
+    {
+      "name": "check_api_health",
+      "purpose": "Check the availability and health of the House Jobs REST API",
+      "read_only": true,
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": true,
+      "input_schema": {},
+      "api_call": "GET /api/health or GET /api/jobs (lightweight probe)",
+      "error_handling": "Returns structured health status (healthy/unhealthy) with timestamp and latency"
+    }
+  ],
+  "resources": [],
+  "prompts": [],
+  "dependencies": [
+    {
+      "name": "mcp",
+      "purpose": "MCP Python SDK (FastMCP framework)",
+      "version_constraint": ">=1.0"
+    },
+    {
+      "name": "httpx",
+      "purpose": "Async HTTP client for REST API calls and MCP Hub introspection",
+      "version_constraint": ">=0.27"
+    },
+    {
+      "name": "pydantic",
+      "purpose": "Input validation and schema generation for tool parameters",
+      "version_constraint": ">=2.0"
+    },
+    {
+      "name": "python-dotenv",
+      "purpose": "Load .env.example values during local development",
+      "version_constraint": ">=1.0"
+    }
+  ],
+  "environment": {
+    "house_jobs_api": {
+      "HOUSE_JOBS_API_URL": {"required": true, "description": "Base URL of the House Jobs REST API", "example": "https://api.house-jobs.example.com"},
+      "HOUSE_JOBS_AUTH_MODE": {"required": true, "description": "Auth mode: 'prod' for OAuth m2m, 'dev' for username/password login", "example": "dev"},
+      "HOUSE_JOBS_AUTH_URL": {"required": false, "description": "Auth server URL for OAuth client credentials (prod mode)", "example": "https://auth.house-jobs.example.com"},
+      "HOUSE_JOBS_CLIENT_ID": {"required": false, "description": "OAuth client ID (prod mode)", "example": ""},
+      "HOUSE_JOBS_CLIENT_SECRET": {"required": false, "description": "OAuth client secret (prod mode)", "example": ""},
+      "HOUSE_JOBS_DEV_USERNAME": {"required": false, "description": "Dev login username (dev mode)", "example": ""},
+      "HOUSE_JOBS_DEV_PASSWORD": {"required": false, "description": "Dev login password (dev mode)", "example": ""},
+      "HOUSE_JOBS_REQUEST_TIMEOUT_SECONDS": {"required": false, "description": "HTTP request timeout in seconds", "default": "30"}
+    },
+    "mcp_hub_authorization": {
+      "MCP_HUB_URL": {"required": true, "description": "MCP Hub base URL for introspection", "example": "https://mcp-hub.example.com"},
+      "MCP_SERVER_KEY": {"required": true, "description": "Server key registered in MCP Hub", "example": ""},
+      "MCP_RUNTIME_SECRET": {"required": true, "description": "mcpsrv... runtime secret for Hub introspection auth", "example": ""},
+      "MCP_HUB_TIMEOUT_SECONDS": {"required": false, "description": "Timeout for MCP Hub introspection calls", "default": "3"}
+    },
+    "runtime": {
+      "MCP_HOST": {"required": false, "description": "Host to bind the streamable-http server", "default": "0.0.0.0"},
+      "MCP_PORT": {"required": false, "description": "Port to bind the streamable-http server", "default": "8000"}
+    }
+  },
+  "authorization": {
+    "provider": "mcp-hub",
+    "contract": "mcp-builder/reference/mcp_hub_authorization.md",
+    "client_key_header": "X-MCP-API-Key",
+    "hub_url_env": "MCP_HUB_URL",
+    "server_key_env": "MCP_SERVER_KEY",
+    "runtime_secret_env": "MCP_RUNTIME_SECRET",
+    "fail_closed": true,
+    "tests_required": true
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Create project structure and pyproject.toml",
+      "description": "Scaffold the greenfield project: create pyproject.toml with dependencies (mcp, httpx, pydantic, python-dotenv), server/__init__.py, and tests/__init__.py. Use uv-compatible pyproject.toml format.",
+      "acceptance_criteria": [
+        "pyproject.toml exists with correct project name 'house-jobs-mcp', Python 3.10+ requirement, and all dependencies listed",
+        "server/__init__.py exists as empty module init",
+        "tests/__init__.py exists as empty module init",
+        "Project name follows convention: house_jobs_mcp"
+      ],
+      "verification": "Check pyproject.toml syntax with `python -c 'import tomllib; tomllib.load(open(\"pyproject.toml\",\"rb\"))'`. Verify all dependency names are correct."
+    },
+    {
+      "id": 2,
+      "title": "Implement HouseJobsClient REST API client",
+      "description": "Create server/client.py implementing the HouseJobsClient class with dual auth modes (prod m2m / dev login), token caching with expiry-aware refresh, 401 retry (exactly once), httpx with explicit timeouts, and all config from env vars. Follow the pattern from mcp-builder/references/python_rest_api_client.md exactly.",
+      "acceptance_criteria": [
+        "HouseJobsClient reads all config from env vars (HOUSE_JOBS_API_URL, HOUSE_JOBS_AUTH_MODE, etc.)",
+        "Token caching uses in-memory storage with time.time()-based expiry check",
+        "401 response triggers exactly one token refresh and retry",
+        "Prod mode uses OAuth client credentials grant at {AUTH_URL}/oauth/token",
+        "Dev mode uses POST {API_URL}/api/auth/login with username/password",
+        "Dev login response uses camelCase 'accessToken' field; prod uses snake_case 'access_token'",
+        "request() method creates scoped httpx.AsyncClient per call with configurable timeout",
+        "Convenience methods: get(), post(), patch(), delete()",
+        "No hardcoded secrets, tokens, or localhost URLs"
+      ],
+      "verification": "Syntax check with `python -m py_compile server/client.py`. Review that env var names match the intake spec exactly."
+    },
+    {
+      "id": 3,
+      "title": "Copy and adapt MCP Hub authorization helper",
+      "description": "Copy mcp-builder/reference/python_mcp_hub_auth.py to server/mcp_hub_auth.py. Adapt the module import path (no changes needed if the file is self-contained). This helper provides McpHubAuthConfig, extract_mcp_api_key, require_mcp_hub_permission, and run_mcp_hub_authorized.",
+      "acceptance_criteria": [
+        "server/mcp_hub_auth.py exists and is a valid Python module",
+        "Exports: McpHubAuthConfig, McpHubAuthorizationError, extract_mcp_api_key, run_mcp_hub_authorized, require_mcp_hub_permission",
+        "from_env() validates MCP_HUB_URL, MCP_SERVER_KEY, MCP_RUNTIME_SECRET are present",
+        "extract_mcp_api_key checks both X-MCP-API-Key and Authorization: Bearer headers",
+        "run_mcp_hub_authorized wraps operation execution with auth check",
+        "Fail-closed: any Hub error, timeout, or non-2xx returns denied"
+      ],
+      "verification": "Syntax check with `python -m py_compile server/mcp_hub_auth.py`. Verify all required exports exist."
+    },
+    {
+      "id": 4,
+      "title": "Implement MCP server with tools and MCP Hub auth wrapping",
+      "description": "Create server/main.py implementing the FastMCP server with all 6 tools. Each tool must be wrapped with run_mcp_hub_authorized() before executing tool logic. Use Pydantic models for input validation. Implement shared lazy-init client getter. Use streamable_http_path='/mcp' in FastMCP constructor. Host and port from env vars (MCP_HOST, MCP_PORT).",
+      "acceptance_criteria": [
+        "FastMCP server named 'house_jobs_mcp'",
+        "FastMCP constructor uses streamable_http_path='/mcp' (not mount_path)",
+        "Host defaults to '0.0.0.0', port defaults to 8000, both configurable via MCP_HOST/MCP_PORT env vars",
+        "All 6 tools registered: list_jobs, get_job, create_job, update_job, delete_job, check_api_health",
+        "Each tool uses run_mcp_hub_authorized(ctx, 'tool_name', impl, ...) pattern",
+        "Tool implementations are separate private functions (_list_jobs_impl, etc.)",
+        "Pydantic input models defined for each tool with Field descriptions and constraints",
+        "list_jobs and get_job marked readOnlyHint=true, destructiveHint=false",
+        "create_job, update_job, delete_job marked destructiveHint=true",
+        "check_api_health marked readOnlyHint=true, destructiveHint=false",
+        "All tools return JSON strings (json.dumps with indent=2)",
+        "Shared _get_client() lazy-init singleton for HouseJobsClient",
+        "Consistent error handling with _handle_api_error() helper",
+        "mcp.run(transport='streamable-http') in __main__ block"
+      ],
+      "verification": "Syntax check with `python -m py_compile server/main.py`. Verify tool count is exactly 6. Verify each tool accepts ctx: Context parameter. Verify destructiveHint annotations on create_job, update_job, delete_job."
+    },
+    {
+      "id": 5,
+      "title": "Create .env.example with all required environment variables",
+      "description": "Create .env.example documenting all environment variables for both House Jobs API and MCP Hub authorization. Use placeholder values — never real secrets.",
+      "acceptance_criteria": [
+        "Contains all HOUSE_JOBS_* env vars with placeholder values",
+        "Contains all MCP_HUB_* env vars with placeholder values",
+        "Contains MCP_HOST and MCP_PORT with defaults",
+        "No real secrets, tokens, or credentials in the file",
+        "Comments explain each variable's purpose"
+      ],
+      "verification": "Read .env.example and confirm all env vars from the plan are present. Confirm no real secrets."
+    },
+    {
+      "id": 6,
+      "title": "Create README.md with setup, env var docs, and MCP Hub auth contract",
+      "description": "Write README.md documenting the MCP server: overview, tools list, environment variables (both House Jobs API and MCP Hub), setup instructions, running the server, and the MCP Hub authorization header contract (X-MCP-API-Key header, client key format).",
+      "acceptance_criteria": [
+        "README includes server overview and tool descriptions",
+        "Documents all environment variables in a table",
+        "Documents MCP Hub client key header contract (X-MCP-API-Key: mcpk...)",
+        "Includes setup and run instructions",
+        "Mentions streamable-http transport and /mcp endpoint path",
+        "No real secrets in examples"
+      ],
+      "verification": "Read README.md and confirm all sections are present."
+    },
+    {
+      "id": 7,
+      "title": "Add MCP Hub authorization contract tests",
+      "description": "Copy/adapt mcp-builder/reference/python_test_mcp_hub_auth_contract.py to tests/test_mcp_hub_auth.py. Tests must cover: no API key denied, invalid key denied, valid key without scope denied, valid key with scope allowed, Hub unavailable denied.",
+      "acceptance_criteria": [
+        "tests/test_mcp_hub_auth.py exists and imports from server.mcp_hub_auth",
+        "Test: missing_api_key -> McpHubAuthorizationError before operation runs",
+        "Test: denied decision (allowed=false) -> McpHubAuthorizationError before operation runs",
+        "Test: allowed decision (allowed=true) -> operation executes and returns result",
+        "Test: Hub 503 response -> McpHubAuthorizationError (hub_rejected)",
+        "Test: Hub network error -> McpHubAuthorizationError (hub_unavailable)",
+        "extract_mcp_api_key tests: X-MCP-API-Key header, Authorization Bearer header, non-mcpk prefix rejected"
+      ],
+      "verification": "Run `python -m pytest tests/test_mcp_hub_auth.py -v` — all tests pass."
+    },
+    {
+      "id": 8,
+      "title": "Add REST API client unit tests",
+      "description": "Create tests/test_client.py with unit tests for HouseJobsClient: token caching, 401 retry, dual auth modes, env var configuration, and timeout settings.",
+      "acceptance_criteria": [
+        "Tests token caching returns cached token when not expired",
+        "Tests token refresh when expired",
+        "Tests 401 retry: refreshes token and retries exactly once",
+        "Tests prod mode calls OAuth endpoint",
+        "Tests dev mode calls login endpoint",
+        "Tests timeout configuration from env var"
+      ],
+      "verification": "Run `python -m pytest tests/test_client.py -v` — all tests pass."
+    },
+    {
+      "id": 9,
+      "title": "Add tool integration tests (mocked API)",
+      "description": "Create tests/test_tools.py with tests that mock the HouseJobsClient and MCP Hub auth to verify tool behavior without live API. Test each tool's input validation, auth enforcement, and response format.",
+      "acceptance_criteria": [
+        "Tests list_jobs with pagination params",
+        "Tests get_job with job_id",
+        "Tests create_job with required fields",
+        "Tests update_job with partial fields",
+        "Tests delete_job with job_id",
+        "Tests check_api_health returns structured health status",
+        "Tests verify MCP Hub auth is called before tool logic for each tool",
+        "Tests verify denied auth prevents tool execution"
+      ],
+      "verification": "Run `python -m pytest tests/test_tools.py -v` — all tests pass."
+    },
+    {
+      "id": 10,
+      "title": "Commit all code and verify build",
+      "description": "Stage all new files, commit with descriptive message, and verify the full test suite passes. Verify syntax of all Python files.",
+      "acceptance_criteria": [
+        "All new files staged and committed on task/house-jobs-mcp branch",
+        "Commit message describes the change",
+        "All Python files pass py_compile",
+        "All tests pass: `python -m pytest tests/ -v`",
+        "git status is clean after commit"
+      ],
+      "verification": "`python -m pytest tests/ -v` passes with 0 failures. `git log --oneline -1` shows the commit. `git status --short` is empty."
+    }
+  ],
+  "risks": [
+    {
+      "risk": "House Jobs REST API schema unknown",
+      "impact": "Tool input schemas and API endpoint paths may need adjustment after first live test",
+      "mitigation": "Plan uses conventional REST patterns (GET /api/jobs, GET /api/jobs/{id}, POST /api/jobs, PATCH /api/jobs/{id}, DELETE /api/jobs/{id}). Coding should validate against actual API docs and adjust. Tool input schemas are designed to be flexible with optional fields."
+    },
+    {
+      "risk": "FastMCP version compatibility",
+      "impact": "streamable_http_path constructor parameter may not exist in older FastMCP versions",
+      "mitigation": "Plan specifies FastMCP v1.28.0+ which supports streamable_http_path. pyproject.toml will pin minimum version. If older version is installed, fall back to default /mcp path."
+    },
+    {
+      "risk": "MCP Hub introspection latency",
+      "impact": "Every tool call adds HTTP round-trip to MCP Hub, increasing latency",
+      "mitigation": "MCP_HUB_TIMEOUT_SECONDS defaults to 3s. Coding can implement a shared httpx.AsyncClient for Hub calls to reduce connection overhead."
+    },
+    {
+      "risk": "No CI workflow files exist",
+      "impact": "No automated testing on push",
+      "mitigation": "Plan includes manual test verification. CI workflow can be added in a follow-up change if needed."
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "What is the exact House Jobs REST API schema?",
+      "impact": "Tool input fields, API endpoint paths, and response parsing depend on the actual API",
+      "resolution": "Coding worker should inspect the live API or API docs and adjust schemas accordingly. The plan uses conventional REST patterns as defaults."
+    },
+    {
+      "question": "Does the House Jobs API support pagination parameters (limit/offset)?",
+      "impact": "list_jobs pagination may need different parameter names or cursor-based pagination",
+      "resolution": "Coding worker should verify with the actual API and adjust."
+    }
+  ],
+  "acceptance_criteria": [
+    "All 6 tools (list_jobs, get_job, create_job, update_job, delete_job, check_api_health) are implemented and registered",
+    "MCP server runs over streamable-http at /mcp endpoint",
+    "MCP Hub authorization enforced on every tool call (fail-closed)",
+    "REST API client supports dual auth modes (prod m2m / dev login) with token caching and 401 retry",
+    "All configuration from environment variables — no hardcoded secrets",
+    "httpx with explicit configurable timeouts",
+    "Pydantic input validation on all tool parameters",
+    "Destructive operations (create_job, update_job, delete_job) marked with destructiveHint=true",
+    ".env.example documents all required env vars with placeholder values",
+    "README.md documents setup, tools, env vars, and MCP Hub auth contract",
+    "MCP Hub auth contract tests pass (no key denied, bad key denied, no scope denied, scope allowed, Hub unavailable denied)",
+    "All Python files pass syntax check",
+    "All tests pass",
+    "Code committed on task/house-jobs-mcp branch"
+  ],
+  "validation_plan": {
+    "description": "End-to-end validation of the House Jobs MCP server over streamable-http transport",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Syntax and import verification",
+        "command": "python -m py_compile server/main.py server/client.py server/mcp_hub_auth.py",
+        "expected": "No errors — all modules compile cleanly"
+      },
+      {
+        "step": 2,
+        "title": "Unit test suite",
+        "command": "python -m pytest tests/ -v",
+        "expected": "All tests pass with 0 failures"
+      },
+      {
+        "step": 3,
+        "title": "MCP Hub auth contract tests",
+        "command": "python -m pytest tests/test_mcp_hub_auth.py -v",
+        "expected": "All auth contract tests pass: no API key denied, denied decision denied, allowed decision executes, Hub 503 denied, Hub network error denied, header extraction works"
+      },
+      {
+        "step": 4,
+        "title": "Start streamable-http runtime",
+        "command": "MCP_HUB_URL=http://localhost:9999 MCP_SERVER_KEY=test MCP_RUNTIME_SECRET=mcpsrv.test uv run mcp-gateway",
+        "expected": "Server starts and binds to 0.0.0.0:8000"
+      },
+      {
+        "step": 5,
+        "title": "MCP lifecycle: initialize -> list_tools -> call_tool",
+        "description": "Send JSON-RPC initialize request to /mcp, verify serverInfo and protocolVersion in response. Then send tools/list request, verify all 6 tools listed with correct names and schemas. Then send tools/call for each tool, verify MCP Hub auth check is enforced.",
+        "expected": "initialize returns serverInfo with name 'house_jobs_mcp'. tools/list returns 6 tools. tools/call without X-MCP-API-Key header returns authorization error."
+      },
+      {
+        "step": 6,
+        "title": "MCP Hub authorization validation — no key denied",
+        "description": "Call tools/call for list_jobs without X-MCP-API-Key header",
+        "expected": "Tool returns authorization error (403), tool implementation NOT executed"
+      },
+      {
+        "step": 7,
+        "title": "MCP Hub authorization validation — invalid key denied",
+        "description": "Call tools/call with X-MCP-API-Key: mcpk.invalid that Hub rejects",
+        "expected": "Tool returns authorization error, tool implementation NOT executed"
+      },
+      {
+        "step": 8,
+        "title": "MCP Hub authorization validation — valid key without scope denied",
+        "description": "Call tools/call with valid X-MCP-API-Key but Hub returns allowed=false for tool scope",
+        "expected": "Tool returns authorization error with reason, tool implementation NOT executed"
+      },
+      {
+        "step": 9,
+        "title": "MCP Hub authorization validation — valid key with scope allowed",
+        "description": "Call tools/call with valid X-MCP-API-Key and Hub returns allowed=true",
+        "expected": "Tool executes and returns result (may fail on API call if API unavailable, but auth passes)"
+      },
+      {
+        "step": 10,
+        "title": "MCP Hub authorization validation — Hub unavailable denied",
+        "description": "Stop MCP Hub or set MCP_HUB_URL to unreachable host, call any tool with valid key",
+        "expected": "Tool returns authorization error (fail-closed), tool implementation NOT executed"
+      },
+      {
+        "step": 11,
+        "title": "list_tools schema verification",
+        "description": "Verify tools/list response includes all 6 tool names with correct input schemas and annotations",
+        "expected": "list_jobs (readOnlyHint=true), get_job (readOnlyHint=true), create_job (destructiveHint=true), update_job (destructiveHint=true), delete_job (destructiveHint=true), check_api_health (readOnlyHint=true)"
+      }
+    ],
+    "mcp_lifecycle_emphasis": "Validation focuses on the full MCP lifecycle: initialize -> list_tools -> call_tool over streamable-http. Each phase is tested independently. The initialize handshake must succeed before list_tools. list_tools must show all 6 tools with correct schemas. call_tool must enforce MCP Hub authorization before executing any tool logic.",
+    "endpoint_coverage": "Single server at /mcp endpoint served by the shared runtime entrypoint (uv run mcp-gateway). All 6 tools are served through this single endpoint."
+  },
+  "ci_cd_impact": {
+    "ci_workflow_changes": "No CI workflow files currently exist in the repo. No CI changes are planned in this change. A follow-up change could add GitHub Actions workflows for testing and linting.",
+    "release_changes": "No release automation is currently configured. Manual promotion to Staging and deploy/Staging after QC is the planned path.",
+    "branch_promotion": {
+      "after_qc_pass": true,
+      "promote_to": ["Staging", "deploy/Staging"],
+      "method": "Merge task/house-jobs-mcp into Staging, then Staging into deploy/Staging",
+      "push_to_remote": true,
+      "branches_pushed": ["task/house-jobs-mcp", "Staging", "deploy/Staging"],
+      "remote_verification": "After push, verify remote refs exist using `git ls-remote origin task/house-jobs-mcp Staging deploy/Staging`",
+      "cleanup": "Delete task/house-jobs-mcp branch after promotion"
+    }
+  }
+}

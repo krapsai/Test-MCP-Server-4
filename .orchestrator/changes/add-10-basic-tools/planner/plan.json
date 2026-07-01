@@ -1,0 +1,523 @@
+{
+  "change_summary": "Add 10 basic general-purpose tools to the existing House Jobs MCP server without replacing the existing 6 tools. All new tools enforce MCP Hub authorization via run_mcp_hub_authorized and return structured JSON responses.",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "bootstrap_repo": false,
+  "repo_bootstrap_required": true,
+  "runtime_entrypoint": {
+    "command": "uv run mcp-gateway",
+    "transport": "streamable-http"
+  },
+  "server_registry": {
+    "source": "server/main.py",
+    "discovery": "single server, tools declared inline"
+  },
+  "servers": [
+    {
+      "id": "house_jobs_mcp",
+      "name": "House Jobs MCP (with 10 basic tools added)",
+      "module": "server.main",
+      "factory": "main",
+      "path": "/mcp",
+      "tools": [
+        {
+          "name": "echo",
+          "purpose": "Return the same message back to the caller.",
+          "read_only": true
+        },
+        {
+          "name": "get_current_time",
+          "purpose": "Return current date/time with optional timezone support.",
+          "read_only": true
+        },
+        {
+          "name": "generate_uuid",
+          "purpose": "Generate and return a new UUID4 string.",
+          "read_only": true
+        },
+        {
+          "name": "calculate",
+          "purpose": "Safely evaluate basic arithmetic expressions (no unsafe eval).",
+          "read_only": true
+        },
+        {
+          "name": "convert_temperature",
+          "purpose": "Convert a temperature value between Celsius, Fahrenheit, and Kelvin.",
+          "read_only": true
+        },
+        {
+          "name": "text_summary",
+          "purpose": "Return a truncated/shortened version of input text.",
+          "read_only": true
+        },
+        {
+          "name": "count_words",
+          "purpose": "Count words, characters, and lines in input text.",
+          "read_only": true
+        },
+        {
+          "name": "validate_email",
+          "purpose": "Validate email address format using regex.",
+          "read_only": true
+        },
+        {
+          "name": "encode_base64",
+          "purpose": "Base64-encode a text string.",
+          "read_only": true
+        },
+        {
+          "name": "decode_base64",
+          "purpose": "Base64-decode a value with clean error handling.",
+          "read_only": true
+        }
+      ]
+    }
+  ],
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "repo_snapshot": {
+    "provider": "github",
+    "remote_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "branch": "task/add-10-basic-tools",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/add-10-basic-tools": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "git_status": [],
+    "recent_commits": ["ca3b48d feat: House Jobs MCP server with 6 tools, dual auth client, MCP Hub authorization"],
+    "workflow_files": []
+  },
+  "repo_contract": {
+    "provider": "github",
+    "repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "target_repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "working_branch": "task/add-10-basic-tools",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "promotion_branches": ["Staging", "deploy/Staging"],
+    "remote_publish_required": true,
+    "remote_required": true,
+    "commit_base_required": true
+  },
+  "current_capabilities": {
+    "house_jobs_mcp": [
+      "list_jobs",
+      "get_job",
+      "create_job",
+      "update_job",
+      "delete_job",
+      "check_api_health"
+    ]
+  },
+  "target_paths": [
+    "server/main.py",
+    "tests/test_tools.py",
+    "tests/test_mcp_hub_auth.py",
+    "README.md"
+  ],
+  "tools": [
+    {
+      "name": "echo",
+      "purpose": "Return the input message unchanged.",
+      "read_only": true,
+      "input_schema": {
+        "message": {"type": "string", "required": true, "description": "Message to echo back"}
+      },
+      "output": {"echoed_message": "string"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_current_time",
+      "purpose": "Return current date and time with optional timezone.",
+      "read_only": true,
+      "input_schema": {
+        "timezone": {"type": "string", "required": false, "description": "IANA timezone (e.g., 'America/New_York'). Defaults to UTC."}
+      },
+      "output": {"datetime": "string (ISO 8601)", "timezone": "string", "timestamp": "number"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "generate_uuid",
+      "purpose": "Generate a new UUID4 string.",
+      "read_only": true,
+      "input_schema": {},
+      "output": {"uuid": "string"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "calculate",
+      "purpose": "Safely evaluate basic arithmetic expressions using ast.parse (no eval/exec).",
+      "read_only": true,
+      "input_schema": {
+        "expression": {"type": "string", "required": true, "description": "Arithmetic expression (e.g., '2 + 3 * 4'). Only numbers, +, -, *, /, **, parentheses allowed."}
+      },
+      "output": {"expression": "string", "result": "number"},
+      "error_handling": "Reject any AST nodes other than numbers, basic operators, unary +/-, and parentheses. Must NOT use eval() or exec().",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "convert_temperature",
+      "purpose": "Convert temperature between Celsius, Fahrenheit, and Kelvin.",
+      "read_only": true,
+      "input_schema": {
+        "value": {"type": "number", "required": true, "description": "Temperature value to convert"},
+        "fromUnit": {"type": "string", "required": true, "description": "Source unit: 'C', 'F', or 'K' (case-insensitive)"},
+        "toUnit": {"type": "string", "required": true, "description": "Target unit: 'C', 'F', or 'K' (case-insensitive)"}
+      },
+      "output": {"value": "number", "fromUnit": "string", "toUnit": "string", "formula": "string"},
+      "error_handling": "Return error JSON for invalid unit names. Kelvin must be >= -273.15.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "text_summary",
+      "purpose": "Return a truncated/shortened version of input text.",
+      "read_only": true,
+      "input_schema": {
+        "text": {"type": "string", "required": true, "description": "Text to summarize"},
+        "maxLength": {"type": "integer", "required": false, "description": "Maximum length of summary. Defaults to 200."}
+      },
+      "output": {"summary": "string", "original_length": "integer", "truncated_length": "integer"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "count_words",
+      "purpose": "Count words, characters, and lines in input text.",
+      "read_only": true,
+      "input_schema": {
+        "text": {"type": "string", "required": true, "description": "Text to analyze"}
+      },
+      "output": {"words": "integer", "characters": "integer", "lines": "integer", "sentences": "integer"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "validate_email",
+      "purpose": "Validate email address format using regex.",
+      "read_only": true,
+      "input_schema": {
+        "email": {"type": "string", "required": true, "description": "Email address to validate"}
+      },
+      "output": {"valid": "boolean", "email": "string", "message": "string"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "encode_base64",
+      "purpose": "Base64-encode a text string.",
+      "read_only": true,
+      "input_schema": {
+        "text": {"type": "string", "required": true, "description": "Text to encode"}
+      },
+      "output": {"encoded": "string", "input_length": "integer"},
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "decode_base64",
+      "purpose": "Base64-decode a value with clean error handling.",
+      "read_only": true,
+      "input_schema": {
+        "value": {"type": "string", "required": true, "description": "Base64-encoded string to decode"}
+      },
+      "output": {"decoded": "string", "output_length": "integer"},
+      "error_handling": "Return error JSON for invalid base64 input (padding errors, non-base64 characters).",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "resources": [],
+  "prompts": [],
+  "dependencies": [
+    "mcp>=1.0",
+    "httpx>=0.27",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+    "pytest>=9.1.1"
+  ],
+  "environment": [
+    {
+      "name": "MCP_HUB_URL",
+      "required": true,
+      "description": "MCP Hub base URL for introspection"
+    },
+    {
+      "name": "MCP_SERVER_KEY",
+      "required": true,
+      "description": "Server key registered in MCP Hub"
+    },
+    {
+      "name": "MCP_RUNTIME_SECRET",
+      "required": true,
+      "description": "mcpsrv... runtime secret for Hub introspection"
+    },
+    {
+      "name": "MCP_HUB_TIMEOUT_SECONDS",
+      "required": false,
+      "default": "3",
+      "description": "Timeout for MCP Hub introspection calls"
+    },
+    {
+      "name": "HOUSE_JOBS_API_URL",
+      "required": true,
+      "description": "Base URL of the House Jobs REST API"
+    },
+    {
+      "name": "HOUSE_JOBS_AUTH_MODE",
+      "required": true,
+      "description": "prod for OAuth m2m, dev for username/password login"
+    },
+    {
+      "name": "MCP_HOST",
+      "required": false,
+      "default": "0.0.0.0",
+      "description": "Host to bind the streamable-http server"
+    },
+    {
+      "name": "MCP_PORT",
+      "required": false,
+      "default": "8000",
+      "description": "Port to bind the streamable-http server"
+    }
+  ],
+  "authorization": {
+    "provider": "mcp-hub",
+    "contract": "mcp-builder/reference/mcp_hub_authorization.md",
+    "client_key_header": "X-MCP-API-Key",
+    "hub_url_env": "MCP_HUB_URL",
+    "server_key_env": "MCP_SERVER_KEY",
+    "runtime_secret_env": "MCP_RUNTIME_SECRET",
+    "fail_closed": true,
+    "tests_required": true
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Add Pydantic input models for 10 new tools to server/main.py",
+      "acceptance_criteria": [
+        "Each of the 10 new tools has a corresponding Pydantic BaseModel input class defined in server/main.py",
+        "Field constraints (required/optional, types, min_length, ge/le) match the intake spec",
+        "Existing House Jobs input models (ListJobsInput, GetJobInput, etc.) remain unchanged",
+        "Model names follow existing convention: <ToolName>Input (e.g., EchoInput, GetCurrentTimeInput)"
+      ],
+      "verification": [
+        "python -m py_compile server/main.py succeeds",
+        "Import each new model and verify field defaults match spec"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": 2,
+      "title": "Implement private tool logic functions for 10 new tools",
+      "acceptance_criteria": [
+        "Each tool has a private implementation function (e.g., _echo_impl, _calculate_impl) that returns a JSON string",
+        "echo: Returns the input message unchanged",
+        "get_current_time: Returns ISO 8601 datetime with timezone support (use zoneinfo module, fallback to UTC)",
+        "generate_uuid: Returns a UUID4 string via uuid.uuid4()",
+        "calculate: Uses ast.parse to safely evaluate arithmetic — rejects any non-numeric/non-arithmetic AST nodes",
+        "convert_temperature: Supports C/F/K conversions with proper formulas and Kelvin minimum check",
+        "text_summary: Truncates text to maxLength (default 200), preserving word boundaries",
+        "count_words: Returns words, characters, lines, and sentences counts",
+        "validate_email: Uses a regex pattern for email format validation",
+        "encode_base64: Uses base64.b64encode on UTF-8 encoded input",
+        "decode_base64: Uses base64.b64decode with try/except for clean error messages",
+        "All functions return json.dumps(...) structured responses",
+        "No eval(), exec(), or subprocess calls in calculate"
+      ],
+      "verification": [
+        "python -c 'from server.main import _echo_impl; import json; r = json.loads(_echo_impl(...)); assert r' for each tool",
+        "calculate rejects 'import os' and 'open(\"/etc/passwd\")' expressions",
+        "convert_temperature raises or returns error for invalid units"
+      ],
+      "dependencies": [1]
+    },
+    {
+      "id": 3,
+      "title": "Register 10 new MCP tool definitions with MCP Hub auth enforcement",
+      "acceptance_criteria": [
+        "Each tool is registered with @mcp.tool() decorator",
+        "Each tool accepts a Context parameter (ctx: Context) as the last argument",
+        "Each tool wraps its implementation with run_mcp_hub_authorized(ctx, tool_name, _impl_func, ...)",
+        "Each tool catches McpHubAuthorizationError and returns JSON error response",
+        "Tool annotations (readOnlyHint, destructiveHint, etc.) are set correctly",
+        "Existing 6 House Jobs tools remain unchanged and functional",
+        "Tool docstrings describe functionality clearly for LLM discoverability"
+      ],
+      "verification": [
+        "grep -c '@mcp.tool' server/main.py returns 16 (6 existing + 10 new)",
+        "grep -c 'run_mcp_hub_authorized' server/main.py returns 16",
+        "list_tools over streamable-http lists all 16 tools"
+      ],
+      "dependencies": [1, 2]
+    },
+    {
+      "id": 4,
+      "title": "Add unit tests for 10 new tools to tests/test_tools.py",
+      "acceptance_criteria": [
+        "Auth enforcement tests: each of the 10 new tools returns 'Authorization denied' when MCP Hub denies (pattern matching existing TestToolAuthEnforcement)",
+        "Input validation tests: Pydantic validation rejects invalid inputs for each tool",
+        "Response format tests: each tool implementation returns valid JSON with expected keys",
+        "Error handling tests: edge cases return proper error JSON (e.g., calculate with invalid expression, decode_base64 with bad input, convert_temperature with bad units)",
+        "Tests follow existing pattern: FakeHubClient, FakeHubResponse, unittest.TestCase, asyncio.run()",
+        "Existing test classes remain unchanged"
+      ],
+      "verification": [
+        "python -m pytest tests/test_tools.py -v passes all tests",
+        "Test count increases by at least 30 (auth + validation + response + error tests for 10 tools)"
+      ],
+      "dependencies": [3]
+    },
+    {
+      "id": 5,
+      "title": "Add MCP Hub auth contract tests for new tools to tests/test_mcp_hub_auth.py",
+      "acceptance_criteria": [
+        "Tests cover: no API key -> denied, invalid API key -> denied, valid key without scope -> denied, valid key with scope -> allowed, Hub unavailable -> denied",
+        "At minimum, representative tests for echo, calculate, and decode_base64 cover the full auth contract",
+        "Tests follow existing test_mcp_hub_auth.py patterns"
+      ],
+      "verification": [
+        "python -m pytest tests/test_mcp_hub_auth.py -v passes all tests"
+      ],
+      "dependencies": [3]
+    },
+    {
+      "id": 6,
+      "title": "Update README.md to document the 10 new tools",
+      "acceptance_criteria": [
+        "README.md Tools section includes documentation for all 10 new tools (echo, get_current_time, generate_uuid, calculate, convert_temperature, text_summary, count_words, validate_email, encode_base64, decode_base64)",
+        "Each new tool entry includes: description, input parameters, annotations, and example JSON",
+        "Existing 6 House Jobs tool documentation remains unchanged",
+        "Tool count in README matches 16 total tools"
+      ],
+      "verification": [
+        "grep -c '###' README.md includes 16 tool headings",
+        "README mentions calculate safety (no eval)"
+      ],
+      "dependencies": [3]
+    },
+    {
+      "id": 7,
+      "title": "Run full test suite and verify syntax",
+      "acceptance_criteria": [
+        "python -m py_compile server/main.py server/client.py server/mcp_hub_auth.py succeeds",
+        "python -m pytest tests/ -v passes all tests with zero failures",
+        "No new lint or syntax warnings introduced"
+      ],
+      "verification": [
+        "Run: python -m py_compile server/main.py",
+        "Run: python -m pytest tests/ -v"
+      ],
+      "dependencies": [4, 5]
+    },
+    {
+      "id": 8,
+      "title": "Commit changes, push task branch, and verify remote",
+      "acceptance_criteria": [
+        "All changes committed on task/add-10-basic-tools branch",
+        "Commit message follows conventional format: 'feat: add 10 basic general-purpose tools'",
+        "Task branch pushed to origin",
+        "Remote ref verified with git ls-remote origin task/add-10-basic-tools"
+      ],
+      "verification": [
+        "git log --oneline -1 shows the commit",
+        "git ls-remote origin task/add-10-basic-tools returns a ref"
+      ],
+      "dependencies": [7]
+    }
+  ],
+  "risks": [
+    {
+      "description": "calculate() tool could be exploited if AST validation is incomplete",
+      "mitigation": "Implement a strict AST node whitelist: only allow Constant (numbers), BinOp, UnaryOp, and Attribute for builtins. Reject Name, Call, Import, and any other node types.",
+      "severity": "high"
+    },
+    {
+      "description": "Adding 10 tools to server/main.py increases file size significantly (~500+ new lines)",
+      "mitigation": "Keep tool implementations in the same file to maintain consistency with existing pattern. If file exceeds 600 lines, consider a separate server/tools.py module imported by main.py.",
+      "severity": "low"
+    },
+    {
+      "description": "get_current_time() depends on zoneinfo module availability (Python 3.9+)",
+      "mitigation": "Project requires Python >=3.10 per pyproject.toml, so zoneinfo is available. Add fallback to UTC if timezone name is invalid.",
+      "severity": "low"
+    }
+  ],
+  "open_questions": [],
+  "acceptance_criteria": [
+    "All 16 tools (6 existing + 10 new) are registered and accessible via list_tools over streamable-http on /mcp",
+    "All 10 new tools enforce MCP Hub authorization via run_mcp_hub_authorized before tool logic executes",
+    "All 10 new tools return structured JSON responses",
+    "calculate() uses ast.parse and rejects any non-arithmetic expressions — no eval/exec",
+    "convert_temperature() supports Celsius, Fahrenheit, and Kelvin conversions",
+    "Existing 6 House Jobs tools remain unchanged and fully functional",
+    "Full test suite passes with zero failures",
+    "README.md documents all 16 tools",
+    "Task branch pushed to remote and verified"
+  ],
+  "validation_plan": [
+    "Syntax check: python -m py_compile server/main.py server/client.py server/mcp_hub_auth.py",
+    "Run full test suite: python -m pytest tests/ -v",
+    "Verify tool count: grep -c '@mcp.tool' server/main.py returns 16",
+    "Verify auth enforcement: grep -c 'run_mcp_hub_authorized' server/main.py returns 16",
+    "MCP lifecycle validation over streamable-http: initialize -> list_tools -> call_tool for each of the 10 new tools on http://localhost:8000/mcp",
+    "MCP Hub authorization validation: no API key -> denied, invalid API key -> denied, valid key without scope -> denied, valid key with scope -> allowed, Hub unavailable -> denied",
+    "calculate() safety: verify that 'import os', 'open(\"/etc/passwd\")', '__import__(\"subprocess\")' are all rejected",
+    "convert_temperature() edge cases: verify C->F, F->K, K->C conversions produce correct results; verify Kelvin < -273.15 returns error",
+    "Existing tool regression: verify list_jobs, get_job, create_job, update_job, delete_job, check_api_health still function correctly",
+    "Remote verification: git ls-remote origin task/add-10-basic-tools confirms branch exists on remote"
+  ],
+  "ci_cd_impact": [
+    "No CI workflow files exist in this repo (workflow_files: []). No CI changes required.",
+    "No changes to pyproject.toml dependencies needed — all 10 tools use Python stdlib modules (ast, uuid, base64, re, zoneinfo, json, datetime).",
+    "No packaging or build changes required — existing hatchling build configuration remains valid.",
+    "After QC passes, promote task/add-10-basic-tools to Staging and deploy/Staging, push all three branches to origin, and verify remote refs exist."
+  ]
+}

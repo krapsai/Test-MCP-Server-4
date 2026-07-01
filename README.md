@@ -36,6 +36,7 @@ The server binds to `0.0.0.0:8000` by default (configurable via `MCP_HOST` and `
 | `MCP_HUB_TIMEOUT_SECONDS` | No | `3` | Timeout for MCP Hub introspection calls |
 | `MCP_HOST` | No | `0.0.0.0` | Host to bind the streamable-http server |
 | `MCP_PORT` | No | `8000` | Port to bind the streamable-http server |
+| `PPTX_DEFAULT_OUTPUT_DIR` | No | `./pptx_projects` | Default directory for PowerPoint project folders |
 
 ## MCP Hub Authorization
 
@@ -342,6 +343,125 @@ Base64-decode a value with clean error handling.
 {"value": "aGVsbG8="}
 ```
 **Result:** `{"decoded": "hello", "output_length": 5}`
+
+### PowerPoint Creation Tools
+
+These tools wrap the [ppt-master](https://github.com/hugohe3/ppt-master) engine to create PowerPoint presentations programmatically.
+
+### 17. `pptx_create_project`
+
+Create a new PowerPoint project directory with the standard folder structure.
+
+**Input:**
+- `project_name` (string, required): Name of the project
+- `output_dir` (string, optional): Directory for project folders (default: `PPTX_DEFAULT_OUTPUT_DIR`)
+- `slide_format` (string, default `16x9`): Canvas format (`16x9`, `4x3`, `1080p`, `a4`, `1080x1920`)
+
+**Annotations:** destructiveHint=false
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "slide_format": "16x9"}
+```
+**Result:** `{"status": "created", "project_name": "Q1_Review", "project_path": "./pptx_projects/Q1_Review", "canvas_format": "ppt169"}`
+
+### 18. `pptx_import_sources`
+
+Import source files into an existing project's `sources/` directory.
+
+**Input:**
+- `project_name` (string, required): Project name (prefix-matched)
+- `sources` (array of strings, required): File/directory paths to import
+- `output_dir` (string, optional): Base directory for projects
+
+**Annotations:** destructiveHint=false
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "sources": ["/path/to/slides.md", "/path/to/images/"]}
+```
+
+### 19. `pptx_read_file`
+
+Read a file from within a project directory. Path traversal is blocked.
+
+**Input:**
+- `project_name` (string, required): Project name
+- `file_path` (string, required): Path relative to project directory
+- `output_dir` (string, optional): Base directory for projects
+
+**Annotations:** readOnlyHint=true, idempotentHint=true
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "file_path": "design_spec.md"}
+```
+
+### 20. `pptx_save_design_spec`
+
+Save a design specification file to the project.
+
+**Input:**
+- `project_name` (string, required): Project name
+- `content` (string, required): Design spec content
+- `format` (string, default `markdown`): `markdown` or `text`
+- `output_dir` (string, optional): Base directory for projects
+
+**Annotations:** idempotentHint=true
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "content": "# Q1 Review\n\n## Agenda\n- Financial results\n- Product updates"}
+```
+
+### 21. `pptx_save_speaker_notes`
+
+Save speaker notes to the project's `notes/total.md` file.
+
+**Input:**
+- `project_name` (string, required): Project name
+- `content` (string, required): Speaker notes in markdown
+- `output_dir` (string, optional): Base directory for projects
+
+**Annotations:** idempotentHint=true
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "content": "## Slide 1\nWelcome to the Q1 review...\n\n## Slide 2\nLet's look at the financials..."}
+```
+
+### 22. `pptx_save_svg_slides`
+
+Save SVG slide content files to the project's `svg_output/` directory.
+
+**Input:**
+- `project_name` (string, required): Project name
+- `slides` (array of objects, required): Each with `slide_number` (int) and `svg_content` (string)
+- `output_dir` (string, optional): Base directory for projects
+
+**Annotations:** destructiveHint=false
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "slides": [{"slide_number": 1, "svg_content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080'>...</svg>"}]}
+```
+
+### 23. `pptx_compile`
+
+Compile the project into a final `.pptx` file. Runs SVG finalization, speaker notes splitting, and SVG-to-PPTX conversion.
+
+**Input:**
+- `project_name` (string, required): Project name
+- `output_dir` (string, optional): Base directory for projects
+- `output_filename` (string, optional): Custom output filename stem
+
+**Annotations:** destructiveHint=false
+
+**Example:**
+```json
+{"project_name": "Q1_Review", "output_filename": "Q1_Review_Final"}
+```
+**Result:** `{"status": "compiled", "output_file": "./pptx_projects/Q1_Review/exports/Q1_Review_Final.pptx", "slide_count": 3, "canvas_format": "ppt169"}`
 
 ## Validation
 

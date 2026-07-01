@@ -1,0 +1,92 @@
+{
+  "status": "completed",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "readme_path": "README.md",
+  "runtime_entrypoint": "server.main:main",
+  "server_registry": {
+    "server_id": "house-jobs-mcp",
+    "transport": "streamable-http",
+    "endpoint": "/mcp",
+    "tools": [
+      "list_jobs",
+      "get_job",
+      "create_job",
+      "update_job",
+      "delete_job",
+      "check_api_health",
+      "echo",
+      "get_current_time",
+      "generate_uuid",
+      "calculate",
+      "convert_temperature",
+      "text_summary",
+      "count_words",
+      "validate_email",
+      "encode_base64",
+      "decode_base64"
+    ]
+  },
+  "branch": "task/add-10-basic-tools",
+  "files_changed": [
+    "server/main.py",
+    "tests/test_tools.py",
+    "README.md"
+  ],
+  "git_notes": {
+    "commit": "13100f9f9b563693343ddbc0e6377a20e7a9a526",
+    "remote": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "pushed": true,
+    "remote_ref": "refs/heads/task/add-10-basic-tools"
+  },
+  "commands_run": [
+    {
+      "command": "python -m py_compile server/main.py server/client.py server/mcp_hub_auth.py",
+      "exit_code": 0,
+      "result": "Syntax OK"
+    },
+    {
+      "command": "uv run python -m pytest tests/test_tools.py -v",
+      "exit_code": 0,
+      "result": "71 passed in 4.24s"
+    },
+    {
+      "command": "uv run python -m pytest tests/test_mcp_hub_auth.py -v",
+      "exit_code": 0,
+      "result": "8 passed in 0.84s"
+    },
+    {
+      "command": "git push origin task/add-10-basic-tools",
+      "exit_code": 0,
+      "result": "new branch pushed successfully"
+    },
+    {
+      "command": "git ls-remote origin task/add-10-basic-tools",
+      "exit_code": 0,
+      "result": "13100f9f9b563693343ddbc0e6377a20e7a9a526\trefs/heads/task/add-10-basic-tools"
+    }
+  ],
+  "assumptions": [
+    "Existing 6 House Jobs tools remain unchanged — 10 new tools added alongside them",
+    "MCP Hub authorization enforced on all 10 new tools using existing run_mcp_hub_authorized pattern",
+    "calculate() uses ast.parse with node whitelist (Expression, Constant, BinOp, UnaryOp, Add, Sub, Mult, Div, Pow, USub, UAdd) — eval only on validated AST",
+    "get_current_time() uses zoneinfo (Python 3.10+) for timezone support",
+    "All tools return json.dumps() structured JSON responses",
+    "No new dependencies needed — all 10 tools use Python stdlib modules (ast, base64, json, re, time, uuid, zoneinfo)"
+  ],
+  "security_notes": [
+    "calculate() validates AST node types before eval — rejects Call, Attribute, Name, Import, etc.",
+    "No secrets logged or exposed in tool responses",
+    "MCP Hub auth enforced before every tool execution (fail-closed)",
+    "decode_base64() handles invalid input with error JSON instead of crashing",
+    "convert_temperature() validates Kelvin minimum (-273.15) and unit values"
+  ],
+  "authorization_notes": [
+    "All 10 new tools wrapped with run_mcp_hub_authorized() pattern matching existing 6 tools",
+    "McpHubAuthorizationError caught and returns {\"error\": \"Authorization denied\", \"reason\": ...} JSON",
+    "Auth tests verify denial path for all 10 tools via FakeHubClient(allowed=False)",
+    "No client API keys accepted as tool arguments — keys read from X-MCP-API-Key header",
+    "Runtime secrets (MCP_RUNTIME_SECRET) read from environment only"
+  ],
+  "known_gaps": [],
+  "next_action": "qc_review"
+}

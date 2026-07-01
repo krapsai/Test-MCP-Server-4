@@ -1,0 +1,35 @@
+{
+  "change_id": "house-jobs-mcp",
+  "slug": "house-jobs-mcp",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "change_root": "/opt/data/profiles/mcp-builder-slack/workspace/server/.orchestrator/changes/house-jobs-mcp",
+  "status": "completed",
+  "phase": "completed",
+  "completed_at": "2026-06-30T07:18:00Z",
+  "bootstrap_repo": true,
+  "repo_bootstrap": {
+    "provider": "github",
+    "repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_configured": true,
+    "has_commit_base": true
+  },
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "promotion": {
+    "Staging": "ca3b48d3c9d8c4d5b8fa861d844ff0302836a1bf",
+    "deploy/Staging": "ca3b48d3c9d8c4d5b8fa861d844ff0302836a1bf",
+    "remote_pushed": true,
+    "remote_verified": true,
+    "task_branch_deleted": true
+  },
+  "validation": {
+    "syntax_check": "passed",
+    "tests": "35/35 passed",
+    "mcp_hub_auth_contract": "passed",
+    "no_hardcoded_secrets": true,
+    "branch_policy": "compliant"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "status": "completed",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "readme_path": "README.md",
+  "runtime_entrypoint": {
+    "command": "uv run mcp-gateway",
+    "module": "server.main",
+    "transport": "streamable-http",
+    "host": "0.0.0.0",
+    "port": 8000,
+    "streamable_http_path": "/mcp"
+  },
+  "server_registry": {
+    "source": "inline",
+    "servers": ["house_jobs_mcp"]
+  },
+  "branch": "task/house-jobs-mcp",
+  "files_changed": [
+    ".env.example",
+    ".gitignore",
+    "README.md",
+    "pyproject.toml",
+    "server/__init__.py",
+    "server/client.py",
+    "server/main.py",
+    "server/mcp_hub_auth.py",
+    "tests/__init__.py",
+    "tests/test_client.py",
+    "tests/test_mcp_hub_auth.py",
+    "tests/test_tools.py"
+  ],
+  "git_notes": "Committed 12 files on task/house-jobs-mcp branch (commit 1a58be3). Pushed to remote origin successfully. Remote ref verified via git ls-remote.",
+  "commands_run": [
+    {
+      "command": "python -m py_compile server/main.py server/client.py server/mcp_hub_auth.py",
+      "exit_code": 0,
+      "result": "All modules compile cleanly"
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/ -v",
+      "exit_code": 0,
+      "result": "35 passed in 3.96s"
+    },
+    {
+      "command": "git push origin task/house-jobs-mcp",
+      "exit_code": 0,
+      "result": "Branch pushed to remote successfully"
+    },
+    {
+      "command": "git ls-remote origin refs/heads/task/house-jobs-mcp",
+      "exit_code": 0,
+      "result": "Remote ref exists at 1a58be3"
+    }
+  ],
+  "assumptions": [
+    "House Jobs REST API follows conventional REST patterns (GET/POST/PATCH/DELETE /api/jobs) — actual API schema was unknown, so conventional patterns were used as defaults",
+    "Dev login endpoint returns camelCase 'accessToken' and 'expiresIn' fields",
+    "Prod OAuth returns snake_case 'access_token' and 'expires_in' fields",
+    "Health check endpoint is GET /api/health",
+    "Pagination uses limit/offset query parameters"
+  ],
+  "security_notes": [
+    "All credentials read from environment variables — no hardcoded secrets, tokens, or localhost URLs",
+    "MCP Hub authorization enforced on every tool call via run_mcp_hub_authorized()",
+    "Fail-closed: missing API key, Hub timeout, Hub error, or allowed=false all deny before tool execution",
+    "Client API keys (mcpk...) never accepted as tool arguments — only from X-MCP-API-Key header or Authorization Bearer header",
+    "Runtime secret (mcpsrv...) read from MCP_RUNTIME_SECRET env var only",
+    "httpx with explicit configurable timeouts (default 30s for API, 3s for Hub)",
+    "401 retry exactly once (not a loop) to prevent credential stuffing",
+    "Sanitized error messages returned to MCP client on authorization denial"
+  ],
+  "authorization_notes": [
+    "MCP Hub auth contract implemented per mcp-builder/reference/mcp_hub_authorization.md",
+    "server/mcp_hub_auth.py copied from mcp-builder/reference/python_mcp_hub_auth.py",
+    "Every tool calls run_mcp_hub_authorized(ctx, tool_name, impl, ...) before executing tool logic",
+    "Denied tools return JSON error with 'error' and 'reason' fields — tool implementation NOT executed",
+    "Auth contract tests cover: missing key, denied decision, allowed decision, Hub 503, Hub network error, header extraction",
+    "MCP_HUB_URL, MCP_SERVER_KEY, MCP_RUNTIME_SECRET, MCP_HUB_TIMEOUT_SECONDS documented in .env.example and README"
+  ],
+  "known_gaps": [
+    "No live API integration test — tool implementations use conventional REST patterns that may need adjustment against actual House Jobs API",
+    "No CI workflow files created (none existed in repo)",
+    "pytest added as dev dependency via uv add --dev (not in pyproject.toml dependencies section)"
+  ],
+  "next_action": "QC worker should validate the full MCP lifecycle over streamable-http: initialize -> list_tools -> call_tool, verify all 6 tools listed with correct schemas and annotations, and test MCP Hub authorization deny/allow paths"
+}

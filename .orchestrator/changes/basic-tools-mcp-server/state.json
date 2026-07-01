@@ -1,0 +1,42 @@
+{
+  "change_id": "change-basic-tools-mcp-server",
+  "slug": "basic-tools-mcp-server",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "change_root": "/opt/data/profiles/mcp-builder-slack/workspace/server/.orchestrator/changes/basic-tools-mcp-server",
+  "status": "cancelled",
+  "phase": "cancelled",
+  "cancelled_at": "2026-06-30T14:36:00+07:00",
+  "cancel_reason": "User requested cancellation before Coding completed because the plan would replace the completed House Jobs MCP server.",
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "repo_bootstrap": {
+    "provider": "github",
+    "repo_url": "https://github.com/krapsai/Test-MCP-Server-4",
+    "default_branch": "main",
+    "current_branch": "Staging",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/basic-tools-mcp-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "remote_configured": true,
+    "has_commit_base": true,
+    "bootstrap_commit_sha": "ca3b48d3c9d8c4d5b8fa861d844ff0302836a1bf"
+  },
+  "current_worker": {
+    "phase": "coding",
+    "status": "cancelled"
+  },
+  "retry_counts": {
+    "coding_after_qc": 0
+  },
+  "artifacts": {
+    "intake": "intake.md",
+    "plan": "planner/plan.json",
+    "readme": "README.md",
+    "coding_report": "coding/report.json",
+    "qc_report": "qc/report.json"
+  }
+}

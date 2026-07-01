@@ -1,0 +1,204 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "name": "repo_bootstrap",
+      "result": "passed",
+      "details": "Git repo configured with remote https://github.com/krapsai/Test-MCP-Server-4.git. Default branch: main. Protected branches: main, master, develop, dev, production, prod, Staging, deploy/Staging, release/*. Remote refs verified: Staging=true, deploy/Staging=true, task/add-10-basic-tools=true."
+    },
+    {
+      "name": "branch_policy",
+      "result": "passed",
+      "details": "Change implemented on task/add-10-basic-tools (not a protected branch). Remote ref task/add-10-basic-tools exists and was pushed by Coding phase."
+    },
+    {
+      "name": "dependency_install",
+      "result": "passed",
+      "details": "pyproject.toml declares mcp>=1.0, httpx>=0.27, pydantic>=2.0, python-dotenv>=1.0. All 10 new tools use Python stdlib only (ast, uuid, base64, re, zoneinfo, json, datetime). No new dependencies needed."
+    },
+    {
+      "name": "test_suite",
+      "result": "passed",
+      "details": "86 tests passed in 4.12s. 0 failures. Command: .venv/bin/python -m pytest tests/ -v. Test files: tests/test_tools.py (78 tests), tests/test_mcp_hub_auth.py (8 tests)."
+    },
+    {
+      "name": "tool_registration",
+      "result": "passed",
+      "details": "16 @mcp.tool decorators found in server/main.py. 16 tools confirmed via live mcp.list_tools() call: list_jobs, get_job, create_job, update_job, delete_job, check_api_health, echo, get_current_time, generate_uuid, calculate, convert_temperature, text_summary, count_words, validate_email, encode_base64, decode_base64."
+    },
+    {
+      "name": "auth_enforcement_all_tools",
+      "result": "passed",
+      "details": "16 run_mcp_hub_authorized calls found (one per tool). All 16 tools wrapped. Verified via live streamable-http: every tool returns Authorization denied with missing_api_key when no X-MCP-API-Key header provided."
+    },
+    {
+      "name": "calculate_security",
+      "result": "passed",
+      "details": "calculate() uses ast.parse() with strict node whitelist: ast.Expression, ast.Constant, ast.BinOp, ast.UnaryOp, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd. eval() only called on compile()d AST after validation. Tests confirm rejection of 'import os' and \"open('/etc/passwd')\". No raw eval/exec on user input."
+    },
+    {
+      "name": "existing_tools_unchanged",
+      "result": "passed",
+      "details": "6 original House Jobs tools (list_jobs, get_job, create_job, update_job, delete_job, check_api_health) still present with same signatures and auth wrapping. No modification to existing tool implementation functions detected."
+    },
+    {
+      "name": "streamable_http_transport",
+      "result": "passed",
+      "details": "FastMCP configured with streamable_http_path='/mcp'. Live runtime started on 127.0.0.1:18932. Initialize handshake succeeded (protocolVersion: 2025-03-26). tools/list returned all 16 tools with schemas. tools/call exercised for all 10 new tools — all returned MCP Hub auth denied (fail-closed) as expected without valid API key."
+    },
+    {
+      "name": "mcp_hub_auth_contract",
+      "result": "passed",
+      "details": "Auth contract verified against mcp-builder/reference/mcp_hub_authorization.md: (1) Client key from X-MCP-API-Key header — confirmed. (2) Fallback Authorization: Bearer — confirmed in extract_mcp_api_key(). (3) mcpk. prefix required — confirmed. (4) mcpsrv. rejected as client key — confirmed. (5) Hub introspection at POST /api/authz/introspect — confirmed. (6) Fail-closed on missing key, denied decision, 503, network error, invalid JSON — all confirmed in tests. (7) Denied path does not execute operation — confirmed via called=False assertions."
+    },
+    {
+      "name": "auth_test_coverage",
+      "result": "passed",
+      "details": "test_mcp_hub_auth.py covers 8 contract scenarios: X-MCP-API-Key extraction, Bearer extraction, non-mcpk rejection, missing key denial, denied decision, allowed execution, 503 denial, network error denial. All verify operation not called on denial. test_tools.py covers auth_denied for all 10 new tools (echo, get_current_time, generate_uuid, calculate, convert_temperature, text_summary, count_words, validate_email, encode_base64, decode_base64) plus all 6 existing tools."
+    },
+    {
+      "name": "input_validation_tests",
+      "result": "passed",
+      "details": "Input validation tests cover: echo_requires_message, echo_min_length, calculate_requires_expression, calculate_min_length, convert_temperature_required_fields, convert_temperature_unit_length, count_words_requires_text, decode_base64_requires_value, encode_base64_requires_text, text_summary_requires_text, text_summary_max_length_min, text_summary_max_length_default, validate_email_requires_email, get_current_time_optional_timezone, generate_uuid_no_params."
+    },
+    {
+      "name": "response_format_tests",
+      "result": "passed",
+      "details": "Response format tests verify JSON structure for all 10 new tools: echo_returns_json, generate_uuid_returns_json, get_current_time_returns_json, calculate_basic, calculate_negative, calculate_parentheses, calculate_power, calculate_rejects_import, calculate_rejects_name, convert_temperature_c_to_f, convert_temperature_f_to_c, convert_temperature_c_to_k, convert_temperature_invalid_unit, convert_temperature_kelvin_below_absolute_zero, convert_temperature_case_insensitive, text_summary_no_truncation, text_summary_truncates, count_words_returns_counts, count_words_sentences, validate_email_valid, validate_email_invalid, encode_base64_returns_encoded, decode_base64_returns_decoded, decode_base64_invalid_input, decode_base64_padding_error."
+    },
+    {
+      "name": "no_hardcoded_secrets",
+      "result": "passed",
+      "details": "No hardcoded API keys, tokens, or passwords found in server/*.py. .env.example uses placeholder values. .gitignore excludes .env."
+    },
+    {
+      "name": "readme_documentation",
+      "result": "passed",
+      "details": "README.md documents: Quick Start with uv sync, cp .env.example .env, uv run mcp-gateway. All 16 tools documented with input schema, annotations, and example calls. Environment variables table complete. MCP Hub Authorization section with X-MCP-API-Key header, fail-closed behavior, and client key instructions. MCP Client Configuration with streamable-http JSON. Runtime entrypoint documented. Validation commands included."
+    },
+    {
+      "name": "runtime_entrypoint",
+      "result": "passed",
+      "details": "pyproject.toml defines mcp-gateway = 'server.main:main'. server/main.py line 883: mcp.run(transport='streamable-http'). README documents 'uv run mcp-gateway' as the entrypoint."
+    },
+    {
+      "name": "ci_cd_expectations",
+      "result": "passed",
+      "details": "No CI workflow files exist in this repo (confirmed .github/workflows/ does not exist). Planner explicitly noted 'No CI workflow files exist in this repo. No CI changes required.' This is consistent — the repo uses pytest for local validation only."
+    },
+    {
+      "name": "remote_publication",
+      "result": "passed",
+      "details": "Task branch task/add-10-basic-tools pushed to origin. Remote refs verified: remotes/origin/task/add-10-basic-tools exists. Staging and deploy/Staging remote branches exist."
+    }
+  ],
+  "findings": [],
+  "review_axes": {
+    "correctness": {
+      "result": "passed",
+      "details": "All 10 new tools match plan. All 16 tools registered and accessible. 86 tests pass. Live runtime validates initialize, tools/list, and tools/call over streamable-http. calculate() security verified. Existing tools unchanged."
+    },
+    "readability": {
+      "result": "passed",
+      "details": "Clean separation: private _impl functions for logic, @mcp.tool decorated async functions for auth wrapping. Clear section comments. Consistent naming convention. Pydantic models for input validation."
+    },
+    "architecture": {
+      "result": "passed",
+      "details": "No new dependencies — all stdlib. Auth pattern follows recommended mcp-builder reference. Lazy-init singleton client. No over-engineering."
+    },
+    "security": {
+      "result": "passed",
+      "details": "calculate() uses AST whitelist — no raw eval/exec. No hardcoded secrets. .env ignored by git. Input validation via Pydantic Field constraints. Error messages do not leak sensitive data."
+    },
+    "authorization": {
+      "result": "passed",
+      "details": "Every tool wrapped with run_mcp_hub_authorized. Fail-closed on missing key, denied decision, Hub errors, network failures. Client key from X-MCP-API-Key header (not tool args). mcpk. prefix enforced. Denied path does not execute tool logic. Live runtime confirms all tools deny without valid key."
+    },
+    "performance": {
+      "result": "passed",
+      "details": "All 10 new tools are local operations (no external API calls). Stdlib-only. Async where needed. No unnecessary I/O or blocking calls."
+    }
+  },
+  "runtime_evidence": {
+    "startup_command": "export MCP_HOST=127.0.0.1 MCP_PORT=18932 && .venv/bin/python -m server.main",
+    "transport_url": "http://127.0.0.1:18932/mcp",
+    "transport": "streamable-http",
+    "initialize": {
+      "result": "success",
+      "protocol_version": "2025-03-26",
+      "server_info": {
+        "name": "house_jobs_mcp",
+        "version": "1.28.1"
+      }
+    },
+    "tools_listed": [
+      "list_jobs", "get_job", "create_job", "update_job", "delete_job",
+      "check_api_health", "echo", "get_current_time", "generate_uuid",
+      "calculate", "convert_temperature", "text_summary", "count_words",
+      "validate_email", "encode_base64", "decode_base64"
+    ],
+    "tools_exercised": [
+      {
+        "name": "echo",
+        "input": {"params": {"message": "hello world"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "get_current_time",
+        "input": {"params": {"timezone": "America/New_York"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "generate_uuid",
+        "input": {"params": {}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "calculate",
+        "input": {"params": {"expression": "2 + 3 * 4"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "calculate",
+        "input": {"params": {"expression": "import os"}},
+        "result": "Authorization denied (missing_api_key) — injection attempt blocked by auth before reaching AST"
+      },
+      {
+        "name": "convert_temperature",
+        "input": {"params": {"value": 100, "fromUnit": "C", "toUnit": "F"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "validate_email",
+        "input": {"params": {"email": "test@example.com"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "encode_base64",
+        "input": {"params": {"text": "hello"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "decode_base64",
+        "input": {"params": {"value": "aGVsbG8="}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "count_words",
+        "input": {"params": {"text": "Hello world how are you"}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      },
+      {
+        "name": "text_summary",
+        "input": {"params": {"text": "This is a very long text that should be truncated", "maxLength": 15}},
+        "result": "Authorization denied (missing_api_key) — expected without valid key"
+      }
+    ],
+    "auth_denial_verified": {
+      "no_key": "denied with missing_api_key",
+      "invalid_key": "denied with missing_api_key (non-mcpk prefix rejected)",
+      "all_16_tools_denied": true
+    }
+  },
+  "next_action": "handoff"
+}
