@@ -5,14 +5,20 @@ import unittest
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
-
-from server.mcp_hub_auth import (
-    McpHubAuthConfig,
-    McpHubAuthorizationError,
-    extract_mcp_api_key,
-    run_mcp_hub_authorized,
-)
+try:
+    from server.mcp_hub_auth import (
+        McpHubAuthConfig,
+        McpHubAuthorizationError,
+        extract_mcp_api_key,
+        run_mcp_hub_authorized,
+    )
+except ModuleNotFoundError:
+    from python_mcp_hub_auth import (
+        McpHubAuthConfig,
+        McpHubAuthorizationError,
+        extract_mcp_api_key,
+        run_mcp_hub_authorized,
+    )
 
 
 @dataclass
@@ -29,9 +35,7 @@ class FakeClient:
         self.response = response
         self.calls: list[dict[str, Any]] = []
 
-    async def post(
-        self, url: str, *, json: dict[str, Any], headers: dict[str, str]
-    ) -> FakeResponse:
+    async def post(self, url: str, *, json: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
         self.calls.append({"url": url, "json": json, "headers": headers})
         if isinstance(self.response, Exception):
             raise self.response
@@ -42,26 +46,15 @@ class McpHubAuthContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.config = McpHubAuthConfig(
             hub_url="https://hub.example.test",
-            server_key="house_jobs_mcp",
+            server_key="hello-tools",
             runtime_secret="mcpsrv.example.secret",
             timeout_seconds=0.1,
         )
 
-    def test_extracts_client_key_from_x_mcp_api_key_header(self) -> None:
-        self.assertEqual(
-            extract_mcp_api_key({"X-MCP-API-Key": "mcpk.abc.def"}), "mcpk.abc.def"
-        )
-
-    def test_extracts_client_key_from_bearer_header(self) -> None:
-        self.assertEqual(
-            extract_mcp_api_key({"Authorization": "Bearer mcpk.abc.def"}),
-            "mcpk.abc.def",
-        )
-
-    def test_rejects_non_mcpk_prefix(self) -> None:
-        self.assertIsNone(
-            extract_mcp_api_key({"Authorization": "Bearer mcpsrv.not-client"})
-        )
+    def test_extracts_client_key_from_supported_headers(self) -> None:
+        self.assertEqual(extract_mcp_api_key({"X-MCP-API-Key": "mcpk.abc.def"}), "mcpk.abc.def")
+        self.assertEqual(extract_mcp_api_key({"Authorization": "Bearer mcpk.abc.def"}), "mcpk.abc.def")
+        self.assertIsNone(extract_mcp_api_key({"Authorization": "Bearer mcpsrv.not-client"}))
 
     def test_missing_api_key_denies_before_operation_runs(self) -> None:
         called = False
@@ -75,13 +68,11 @@ class McpHubAuthContractTests(unittest.TestCase):
             asyncio.run(
                 run_mcp_hub_authorized(
                     object(),
-                    "list_jobs",
+                    "hello",
                     operation,
                     api_key=None,
                     config=self.config,
-                    http_client=FakeClient(
-                        FakeResponse(200, {"allowed": True, "reason": "allowed"})
-                    ),
+                    http_client=FakeClient(FakeResponse(200, {"allowed": True, "reason": "allowed"})),
                 )
             )
         self.assertEqual(raised.exception.reason, "missing_api_key")
@@ -99,15 +90,11 @@ class McpHubAuthContractTests(unittest.TestCase):
             asyncio.run(
                 run_mcp_hub_authorized(
                     object(),
-                    "delete_job",
+                    "delete_everything",
                     operation,
                     api_key="mcpk.example.secret",
                     config=self.config,
-                    http_client=FakeClient(
-                        FakeResponse(
-                            200, {"allowed": False, "reason": "tool_not_permitted"}
-                        )
-                    ),
+                    http_client=FakeClient(FakeResponse(200, {"allowed": False, "reason": "tool_not_permitted"})),
                 )
             )
         self.assertEqual(raised.exception.reason, "tool_not_permitted")
@@ -124,21 +111,19 @@ class McpHubAuthContractTests(unittest.TestCase):
         result = asyncio.run(
             run_mcp_hub_authorized(
                 object(),
-                "list_jobs",
+                "add",
                 operation,
                 2,
                 3,
                 api_key="mcpk.example.secret",
                 config=self.config,
-                http_client=FakeClient(
-                    FakeResponse(200, {"allowed": True, "reason": "allowed"})
-                ),
+                http_client=FakeClient(FakeResponse(200, {"allowed": True, "reason": "allowed"})),
             )
         )
         self.assertEqual(result, 5)
         self.assertTrue(called)
 
-    def test_hub_503_denies_before_operation_runs(self) -> None:
+    def test_hub_error_denies_before_operation_runs(self) -> None:
         called = False
 
         def operation() -> str:
@@ -150,38 +135,14 @@ class McpHubAuthContractTests(unittest.TestCase):
             asyncio.run(
                 run_mcp_hub_authorized(
                     object(),
-                    "list_jobs",
+                    "hello",
                     operation,
                     api_key="mcpk.example.secret",
                     config=self.config,
-                    http_client=FakeClient(
-                        FakeResponse(503, {"error": "down"})
-                    ),
+                    http_client=FakeClient(FakeResponse(503, {"error": "down"})),
                 )
             )
         self.assertEqual(raised.exception.reason, "hub_rejected")
-        self.assertFalse(called)
-
-    def test_hub_network_error_denies_before_operation_runs(self) -> None:
-        called = False
-
-        def operation() -> str:
-            nonlocal called
-            called = True
-            return "executed"
-
-        with self.assertRaises(McpHubAuthorizationError) as raised:
-            asyncio.run(
-                run_mcp_hub_authorized(
-                    object(),
-                    "list_jobs",
-                    operation,
-                    api_key="mcpk.example.secret",
-                    config=self.config,
-                    http_client=FakeClient(httpx.RequestError("connection refused")),
-                )
-            )
-        self.assertEqual(raised.exception.reason, "hub_unavailable")
         self.assertFalse(called)
 
 

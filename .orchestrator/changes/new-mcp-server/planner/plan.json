@@ -1,0 +1,416 @@
+{
+  "change_summary": "Clear all existing content in krapsai/Test-MCP-Server-4 and build a brand-new Python/FastMCP MCP server with 10 generic utility tools (echo, get_current_time, generate_uuid, calculate, convert_temperature, text_summary, count_words, validate_email, encode_base64, decode_base64) exposed over streamable-http with MCP Hub authorization.",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "bootstrap_repo": true,
+  "repo_bootstrap_required": false,
+  "repo_snapshot": {
+    "provider": "github",
+    "remote_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "current_branch": "task/new-mcp-server",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/new-mcp-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "has_commit_base": true,
+    "recent_commits": [
+      "67ec277 feat: add 7 PowerPoint creation tools wrapping ppt-master engine",
+      "13100f9 feat: add 10 basic general-purpose tools",
+      "ca3b48d feat: House Jobs MCP server"
+    ],
+    "workflow_files": []
+  },
+  "repo_contract": {
+    "target_repo": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "task_branch": "task/new-mcp-server",
+    "staging_branch": "Staging",
+    "deploy_branch": "deploy/Staging",
+    "protected_branch_policy": "Coding must happen only on task/new-mcp-server. Protected branches main, master, develop, dev, production, prod, Staging, deploy/Staging, and release/* must never be used for task work.",
+    "clear_existing": true,
+    "clear_description": "Delete all files under server/ (ppt_engine/, client.py, main.py, __init__.py, mcp_hub_auth.py) and all root-level files except .git, .gitignore, .gitattributes, and .orchestrator/. Reset pyproject.toml, README.md, .env.example to new content."
+  },
+  "runtime_entrypoint": {
+    "type": "single_server",
+    "module": "server.main",
+    "factory": "mcp = FastMCP(\"utility_mcp\")",
+    "run_command": "python -m server.main",
+    "transport": "streamable-http",
+    "port_env": "PORT",
+    "default_port": 8000
+  },
+  "server_registry": {
+    "description": "Single server runtime with no hardcoded sample server names. The server name 'utility_mcp' is the only identifier.",
+    "forbid_hardcoded_samples": true
+  },
+  "servers": [
+    {
+      "id": "utility",
+      "name": "utility_mcp",
+      "module": "server.main",
+      "factory": "FastMCP(\"utility_mcp\")",
+      "path": "/server/main.py",
+      "tools": [
+        {
+          "name": "echo",
+          "purpose": "Return the input text exactly as provided, with optional prefix/suffix and case transformation.",
+          "readOnly": true,
+          "schema_notes": "Parameters: message (str, required), prefix (str, optional, default ''), suffix (str, optional, default ''), transform (str, optional, default 'none' with choices: none, upper, lower, title, capitalize).",
+          "error_handling": "Pydantic validation handles invalid transform values."
+        },
+        {
+          "name": "get_current_time",
+          "purpose": "Return the current date and time in specified timezone and format.",
+          "readOnly": true,
+          "schema_notes": "Parameters: timezone (str, optional, default 'UTC', IANA timezone name), format (str, optional, default 'iso' with choices: iso, unix, human, custom), custom_format (str, optional, default '%Y-%m-%d %H:%M:%S'). Returns structured JSON with timestamp, timezone, and formatted string.",
+          "error_handling": "Invalid timezone raises actionable error listing valid timezone patterns."
+        },
+        {
+          "name": "generate_uuid",
+          "purpose": "Generate a random UUID (version 4 by default) with optional variant specification.",
+          "readOnly": true,
+          "schema_notes": "Parameters: version (int, optional, default 4, choices: 1, 3, 4, 5), count (int, optional, default 1, ge=1, le=100), uppercase (bool, optional, default False). Returns list of UUID strings.",
+          "error_handling": "Invalid version raises actionable error listing valid versions."
+        },
+        {
+          "name": "calculate",
+          "purpose": "Perform arithmetic operations on numbers: add, subtract, multiply, divide, power, modulo, floor_divide.",
+          "readOnly": true,
+          "schema_notes": "Parameters: operation (str, required, choices: add, subtract, multiply, divide, power, modulo, floor_divide), a (float, required), b (float, required). Returns structured result with operation, operands, result, and precision info.",
+          "error_handling": "Division by zero returns actionable error. Invalid operation handled by Pydantic enum validation."
+        },
+        {
+          "name": "convert_temperature",
+          "purpose": "Convert temperature between Celsius, Fahrenheit, and Kelvin scales.",
+          "readOnly": true,
+          "schema_notes": "Parameters: value (float, required), from_unit (str, required, choices: celsius, fahrenheit, kelvin), to_unit (str, required, choices: celsius, fahrenheit, kelvin). Returns structured result with input, output, and unit info.",
+          "error_handling": "Below absolute zero check. Invalid unit handled by Pydantic enum validation."
+        },
+        {
+          "name": "text_summary",
+          "purpose": "Provide a concise summary of input text with configurable maximum length.",
+          "readOnly": true,
+          "schema_notes": "Parameters: text (str, required, min_length=1), max_length (int, optional, default 200, ge=10, le=5000), strategy (str, optional, default 'truncate' with choices: truncate, first_n_sentences, first_n_words). Returns structured summary with original_length, summary_length, and summary text.",
+          "error_handling": "Empty text rejected by Pydantic. Long text truncated gracefully."
+        },
+        {
+          "name": "count_words",
+          "purpose": "Count words, characters, sentences, and paragraphs in input text with optional language-specific handling.",
+          "readOnly": true,
+          "schema_notes": "Parameters: text (str, required, min_length=1), language (str, optional, default 'en' with choices: en, vi, zh, ja). Returns structured counts: words, characters, characters_no_spaces, sentences, paragraphs, reading_time_minutes.",
+          "error_handling": "Empty text rejected by Pydantic."
+        },
+        {
+          "name": "validate_email",
+          "purpose": "Validate an email address format and optionally check domain existence via DNS MX record lookup.",
+          "readOnly": true,
+          "schema_notes": "Parameters: email (str, required), check_dns (bool, optional, default False). Returns structured result with valid (bool), reasons (list of validation checks), suggestions (list of possible corrections if typos detected), and domain_mx_exists (bool, only when check_dns=True).",
+          "error_handling": "Pydantic pattern validation for basic format. DNS lookup failures return error_not_dns rather than blocking."
+        },
+        {
+          "name": "encode_base64",
+          "purpose": "Encode text or binary data to Base64 representation.",
+          "readOnly": true,
+          "schema_notes": "Parameters: input (str, required), encoding (str, optional, default 'utf-8'). Returns structured result with original_length, encoded string, and encoding used.",
+          "error_handling": "Invalid encoding raises actionable error listing common encodings."
+        },
+        {
+          "name": "decode_base64",
+          "purpose": "Decode a Base64-encoded string back to original text or binary data.",
+          "readOnly": true,
+          "schema_notes": "Parameters: input (str, required), encoding (str, optional, default 'utf-8'). Returns structured result with decoded string, decoded_length, and encoding used.",
+          "error_handling": "Invalid Base64 input returns actionable error explaining padding/character issues."
+        }
+      ]
+    }
+  ],
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "current_capabilities": {
+    "tools": ["ppt_master_create", "ppt_master_edit", "ppt_master_get_status", "ppt_master_export", "ppt_master_add_image", "ppt_master_add_text", "ppt_master_add_table", "echo", "get_current_time", "generate_uuid", "calculate", "convert_temperature", "text_summary", "count_words", "validate_email", "encode_base64", "decode_base64", "house_jobs_search", "house_jobs_get_listing", "house_jobs_get_agent", "house_jobs_get_area_stats", "house_jobs_submit_inquiry", "house_jobs_schedule_viewing"],
+    "resources": [],
+    "prompts": []
+  },
+  "target_paths": {
+    "server_module": "server/main.py",
+    "auth_module": "server/mcp_hub_auth.py",
+    "test_module": "tests/test_mcp_hub_auth_contract.py",
+    "pyproject": "pyproject.toml",
+    "readme": "README.md",
+    "env_example": ".env.example",
+    "gitignore": ".gitignore",
+    "gitattributes": ".gitattributes"
+  },
+  "tools": [
+    {"name": "echo", "readOnly": true},
+    {"name": "get_current_time", "readOnly": true},
+    {"name": "generate_uuid", "readOnly": true},
+    {"name": "calculate", "readOnly": true},
+    {"name": "convert_temperature", "readOnly": true},
+    {"name": "text_summary", "readOnly": true},
+    {"name": "count_words", "readOnly": true},
+    {"name": "validate_email", "readOnly": true},
+    {"name": "encode_base64", "readOnly": true},
+    {"name": "decode_base64", "readOnly": true}
+  ],
+  "resources": [],
+  "prompts": [],
+  "dependencies": {
+    "runtime": ["mcp>=1.0.0", "httpx>=0.27.0"],
+    "dev": ["pytest>=8.0.0", "pytest-asyncio>=0.23.0"],
+    "notes": "httpx is required for MCP Hub authorization HTTP calls. mcp is the FastMCP SDK."
+  },
+  "environment": {
+    "required_env_vars": {
+      "MCP_HUB_URL": "URL of the MCP Hub (e.g., https://mcp-hub.example.com)",
+      "MCP_SERVER_KEY": "Server key registered in MCP Hub (e.g., hello-tools)",
+      "MCP_RUNTIME_SECRET": "mcpsrv... secret generated by MCP Hub for this server",
+      "MCP_HUB_TIMEOUT_SECONDS": "Timeout for auth calls in seconds (default: 3)",
+      "PORT": "HTTP port for streamable-http server (default: 8000)"
+    },
+    "notes": "MCP_HUB_URL, MCP_SERVER_KEY, and MCP_RUNTIME_SECRET are required for public streamable-http runtime. Startup must fail if any are missing (fail closed)."
+  },
+  "authorization": {
+    "provider": "mcp-hub",
+    "contract": "mcp-builder/reference/mcp_hub_authorization.md",
+    "client_key_header": "X-MCP-API-Key",
+    "runtime_secret_env": "MCP_RUNTIME_SECRET",
+    "server_key_env": "MCP_SERVER_KEY",
+    "hub_url_env": "MCP_HUB_URL",
+    "fail_closed": true,
+    "tests_required": true,
+    "implementation_notes": "Copy/adapt reference/python_mcp_hub_auth.py into server/mcp_hub_auth.py. Wrap every tool with run_mcp_hub_authorized() or require_mcp_hub_permission() before tool logic. Add .env.example with all required vars. Document header/env contract in README."
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Clear existing repo content",
+      "description": "Remove all existing source files under server/ (ppt_engine/, client.py, main.py, __init__.py, mcp_hub_auth.py) and root files (pyproject.toml, README.md, .env.example, tests/). Preserve .git, .gitignore, .gitattributes, and .orchestrator/.",
+      "acceptance_criteria": ["server/ directory exists but is empty or contains only __init__.py", "No ppt_engine/ subdirectory", "No old tests/", "git status shows all old files deleted"],
+      "verification": "git status --short shows deletions of all old files; server/ directory is clean for new content",
+      "depends_on": []
+    },
+    {
+      "id": 2,
+      "title": "Create pyproject.toml with dependencies",
+      "description": "Write pyproject.toml with project metadata (name: utility-mcp, version: 0.1.0), dependencies (mcp, httpx), dev dependencies (pytest, pytest-asyncio), and build configuration using setuptools.",
+      "acceptance_criteria": ["pyproject.toml has [project] with name, version, dependencies", "mcp and httpx listed as runtime dependencies", "pytest and pytest-asyncio in [project.optional-dependencies] or [tool.pytest]", "Executable console entry point or python -m server.main works"],
+      "verification": "pip install -e '.' completes without errors; python -c 'import mcp' succeeds",
+      "depends_on": [1]
+    },
+    {
+      "id": 3,
+      "title": "Create .env.example with required environment variables",
+      "description": "Write .env.example documenting all required environment variables: MCP_HUB_URL, MCP_SERVER_KEY, MCP_RUNTIME_SECRET, MCP_HUB_TIMEOUT_SECONDS, PORT.",
+      "acceptance_criteria": [".env.example exists with all 5 required variables", "Secrets shown as placeholders only (no real values)", "Comments explain each variable"],
+      "verification": "File contains MCP_HUB_URL, MCP_SERVER_KEY, MCP_RUNTIME_SECRET, MCP_HUB_TIMEOUT_SECONDS, PORT",
+      "depends_on": [1]
+    },
+    {
+      "id": 4,
+      "title": "Copy/adapt MCP Hub auth helper",
+      "description": "Copy reference/python_mcp_hub_auth.py into server/mcp_hub_auth.py with minor adaptations for the utility_mcp server. Ensure McpHubAuthConfig, extract_mcp_api_key, get_mcp_api_key_from_context, require_mcp_hub_permission, run_mcp_hub_authorized are all present.",
+      "acceptance_criteria": ["server/mcp_hub_auth.py exists", "McpHubAuthConfig.from_env() validates all 3 required env vars", "extract_mcp_api_key supports X-MCP-API-Key and Authorization: Bearer headers", "run_mcp_hub_authorized wraps tool implementations correctly", "McpHubAuthorizationError raised on all failure paths"],
+      "verification": "python -c 'from server.mcp_hub_auth import McpHubAuthConfig, run_mcp_hub_authorized, McpHubAuthorizationError' succeeds",
+      "depends_on": [1]
+    },
+    {
+      "id": 5,
+      "title": "Implement server/main.py with FastMCP server and all 10 tools",
+      "description": "Create server/main.py with: (1) FastMCP('utility_mcp') initialization, (2) Pydantic input models for each tool with Field() constraints, (3) All 10 tools wrapped with MCP Hub authorization via run_mcp_hub_authorized(), (4) Comprehensive docstrings for each tool, (5) Proper annotations (readOnlyHint, destructiveHint, idempotentHint, openWorldHint), (6) __main__.py or __name__ == '__main__' block for streamable-http transport.",
+      "acceptance_criteria": [
+        "All 10 tools registered: echo, get_current_time, generate_uuid, calculate, convert_temperature, text_summary, count_words, validate_email, encode_base64, decode_base64",
+        "Each tool has Pydantic input model with Field() descriptions and constraints",
+        "Each tool is wrapped with MCP Hub authorization before logic",
+        "Each tool has comprehensive docstring with input/output schema",
+        "Annotations correctly set on all tools",
+        "streamable-http transport configured in __main__ block",
+        "PORT env var used for transport port",
+        "No hardcoded sample server names in routing or loading logic"
+      ],
+      "verification": "python -c 'from server.main import mcp; print([t.name for t in mcp._tool_manager._tools.values()])' lists all 10 tool names",
+      "depends_on": [4]
+    },
+    {
+      "id": 6,
+      "title": "Create tests/test_mcp_hub_auth_contract.py",
+      "description": "Copy/adapt reference/python_test_mcp_hub_auth_contract.py into tests/test_mcp_hub_auth_contract.py. Tests must cover: (1) extracts client key from supported headers, (2) missing API key denies before operation runs, (3) denied decision denies before operation runs, (4) allowed decision executes operation, (5) hub error denies before operation runs.",
+      "acceptance_criteria": [
+        "tests/test_mcp_hub_auth_contract.py exists",
+        "5 test methods covering all contract scenarios",
+        "Tests use FakeClient and FakeResponse for mocking",
+        "All tests pass with pytest",
+        "McpHubAuthorizationError raised correctly in deny paths"
+      ],
+      "verification": "pytest tests/test_mcp_hub_auth_contract.py -v passes all 5 tests",
+      "depends_on": [4]
+    },
+    {
+      "id": 7,
+      "title": "Write comprehensive README.md",
+      "description": "Create README.md with: (1) Project overview, (2) Quick start / installation instructions, (3) Environment variables section documenting all required vars, (4) MCP Hub authorization setup guide, (5) Running the server (streamable-http on port 8000), (6) Complete tool reference table with all 10 tools, their parameters, and return formats, (7) Example MCP client connection, (8) Testing instructions, (9) License.",
+      "acceptance_criteria": [
+        "README.md has setup/installation section",
+        "README.md documents all 5 environment variables",
+        "README.md explains MCP Hub authorization header (X-MCP-API-Key) and env vars",
+        "README.md lists all 10 tools with descriptions",
+        "README.md has running example (python -m server.main or streamable-http)",
+        "README.md has example client connection",
+        "No real secrets in README"
+      ],
+      "verification": "README.md is complete and readable; no placeholder secrets exposed",
+      "depends_on": [5]
+    },
+    {
+      "id": 8,
+      "title": "Update .gitignore for Python project",
+      "description": "Ensure .gitignore includes Python-specific patterns: __pycache__, *.py[cod], *.egg-info/, .venv/, dist/, build/, .pytest_cache/, *.egg.",
+      "acceptance_criteria": [".gitignore includes standard Python ignore patterns", "No .env files tracked (only .env.example)"],
+      "verification": "git status shows no untracked Python artifacts",
+      "depends_on": [1]
+    },
+    {
+      "id": 9,
+      "title": "Verify server bootstraps and lists tools",
+      "description": "Start the server with streamable-http transport and verify it boots without errors. Verify list_tools returns all 10 tools with correct schemas. This is a read-only verification step.",
+      "acceptance_criteria": [
+        "Server starts successfully with python -m server.main (transport=streamable-http, port=8000)",
+        "list_tools returns exactly 10 tools",
+        "Tool schemas match planned parameter definitions",
+        "Server shuts down cleanly"
+      ],
+      "verification": "Run server, connect with MCP client, call list_tools, verify 10 tools returned",
+      "depends_on": [5, 6, 7]
+    },
+    {
+      "id": 10,
+      "title": "Commit and push task branch",
+      "description": "Stage all changes, commit with descriptive message, and push task/new-mcp-server to origin.",
+      "acceptance_criteria": [
+        "All changes committed on task/new-mcp-server",
+        "git push origin task/new-mcp-server succeeds",
+        "Remote ref task/new-mcp-server exists after push"
+      ],
+      "verification": "git push origin task/new-mcp-server returns 0; git ls-remote origin shows task/new-mcp-server",
+      "depends_on": [9]
+    },
+    {
+      "id": 11,
+      "title": "Post-QC promotion to Staging and deploy/Staging",
+      "description": "After QC passes, promote the task branch to Staging and deploy/Staging branches via git merge/rebase and push.",
+      "acceptance_criteria": [
+        "QC report shows all checks passed",
+        "Staging branch updated with new server code",
+        "deploy/Staging branch updated",
+        "Both branches pushed to origin",
+        "Remote verification confirms both branches exist and have the new code"
+      ],
+      "verification": "git ls-remote origin shows Staging and deploy/Staging refs updated; git log origin/Staging shows the new commit",
+      "depends_on": ["QC_PASS"]
+    }
+  ],
+  "risks": [
+    {
+      "risk": "FastMCP API changes between versions",
+      "mitigation": "Pin mcp package to a known-good version range (e.g., mcp>=1.0.0,<2.0.0). Verify Context parameter injection works with the installed version.",
+      "severity": "medium"
+    },
+    {
+      "risk": "MCP Hub auth helper context access may vary by FastMCP version",
+      "mitigation": "The auth helper uses getattr with fallbacks for ctx.request_context.request.headers. Test with the actual installed FastMCP version during verification.",
+      "severity": "medium"
+    },
+    {
+      "risk": "streamable-http transport startup requires correct env vars",
+      "mitigation": "MCP Hub auth startup validation fails closed if MCP_HUB_URL, MCP_SERVER_KEY, MCP_RUNTIME_SECRET are missing. Add a startup check that validates these before serving.",
+      "severity": "low"
+    },
+    {
+      "risk": "Existing repo has substantial legacy code (ppt_engine/)",
+      "mitigation": "Task 1 explicitly deletes all old files. Verify with git status before and after. Ensure .gitignore is updated to prevent re-adding old files.",
+      "severity": "low"
+    },
+    {
+      "risk": "validate_email DNS lookup may hang",
+      "mitigation": "Use httpx timeout for DNS checks. If check_dns fails, return error_not_dns rather than blocking. Default check_dns=False to avoid network calls.",
+      "severity": "low"
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Should the server also support stdio transport as a fallback?",
+      "rationale": "streamable-http is the required public contract. stdio could be added later for local development but is not required for v1.",
+      "recommendation": "Stick with streamable-http only for v1 to keep the scope focused."
+    },
+    {
+      "question": "What is the exact server key name registered in MCP Hub for this server?",
+      "rationale": "The introspection contract uses serverKey in the request body. The value should match what's registered in MCP Hub.",
+      "recommendation": "Use 'utility-mcp' as the server key. This will need to be registered in MCP Hub before deployment."
+    }
+  ],
+  "acceptance_criteria": [
+    "All existing repo content cleared (no ppt_engine/, no old server files)",
+    "Server starts with streamable-http transport on configurable PORT",
+    "All 10 utility tools registered and discoverable via list_tools",
+    "MCP Hub authorization enforced: no key denied, bad key denied, valid key without scope denied, valid key with scope allowed, Hub unavailable denied",
+    "Auth contract tests pass (5 test scenarios)",
+    "README.md complete with setup, tools reference, examples, and auth documentation",
+    ".env.example documents all required environment variables",
+    "Task branch pushed to origin/task/new-mcp-server",
+    "After QC pass: Staging and deploy/Staging promoted and pushed"
+  ],
+  "validation_plan": {
+    "transport": "streamable-http",
+    "lifecycle_sequence": [
+      "1. initialize: Client connects via streamable-http POST /mcp with JSON-RPC initialize request. Server responds with protocol version and capabilities.",
+      "2. list_tools: Client sends tools/list. Server returns all 10 tool names with their input schemas. Verify all tools are present: echo, get_current_time, generate_uuid, calculate, convert_temperature, text_summary, count_words, validate_email, encode_base64, decode_base64.",
+      "3. call_tool: Client sends tools/call for each tool with valid parameters. Verify each tool executes correctly and returns expected structured output.",
+      "4. MCP Hub authorization: For each tool call, verify the authorization flow: client sends X-MCP-API-Key header, runtime introspects with MCP Hub, tool executes only on allowed=true."
+    ],
+    "authorization_tests": [
+      "No API key sent -> tool call denied with McpHubAuthorizationError (missing_api_key)",
+      "Invalid API key (not mcpk... prefix) -> tool call denied (missing_api_key or hub_rejected)",
+      "Valid mcpk... key but Hub returns allowed=false -> tool call denied with reason from Hub",
+      "Valid mcpk... key and Hub returns allowed=true -> tool executes successfully",
+      "Hub unavailable (timeout or connection error) -> tool call denied (hub_unavailable)",
+      "Denied path does NOT call the underlying tool implementation (verified via mock)"
+    ],
+    "tool_functionality_tests": [
+      "echo: Returns input text with optional prefix/suffix/transform",
+      "get_current_time: Returns current timestamp in UTC and specified timezone",
+      "generate_uuid: Generates valid UUIDs (version 4 by default)",
+      "calculate: Performs arithmetic correctly for all 7 operations",
+      "convert_temperature: Converts between C/F/K correctly, rejects below absolute zero",
+      "text_summary: Truncates or summarizes text within max_length",
+      "count_words: Returns accurate word/char/sentence/paragraph counts",
+      "validate_email: Correctly identifies valid and invalid email formats",
+      "encode_base64: Encodes text to valid Base64 string",
+      "decode_base64: Decodes valid Base64 back to original text"
+    ],
+    "schema_validation": [
+      "list_tools returns correct inputSchema for each tool (Pydantic models)",
+      "Tool descriptions are present and accurate",
+      "Annotations (readOnlyHint, destructiveHint, idempotentHint, openWorldHint) are set correctly"
+    ],
+    "endpoints_covered": [
+      "POST /mcp (streamable-http endpoint serving all tools)",
+      "All 10 tools accessible through the single /mcp endpoint"
+    ],
+    "shared_runtime_entrypoint": "Single FastMCP instance (utility_mcp) serves all tools through the /mcp streamable-http endpoint. No hardcoded sample server names in routing or loading logic."
+  },
+  "ci_cd_impact": {
+    "ci_workflows": "No existing CI workflow files detected in the repo. If CI is needed, a GitHub Actions workflow should be added in .github/workflows/ with steps for: (1) Python setup, (2) pip install -e '.', (3) pytest.",
+    "release_steps": [
+      "After QC passes, merge/rebase task/new-mcp-server onto Staging",
+      "Push Staging to origin",
+      "Merge/rebase Staging onto deploy/Staging",
+      "Push deploy/Staging to origin",
+      "Verify both remote refs exist with correct content"
+    ],
+    "branch_policy": "All work on task/new-mcp-server. Promotion to Staging and deploy/Staging after QC pass. Protected branches main, master, develop, dev, production, prod, release/* are not touched.",
+    "remote_push_required": true,
+    "remote_verification": "After pushing task/new-mcp-server, Staging, and deploy/Staging, verify with git ls-remote origin that all three refs exist and contain the expected commits."
+  }
+}

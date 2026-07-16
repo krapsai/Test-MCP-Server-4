@@ -1,0 +1,58 @@
+{
+  "change_id": "new-mcp-server",
+  "slug": "new-mcp-server",
+  "server_root": "/opt/data/profiles/mcp-builder-slack/workspace/server",
+  "change_root": "/opt/data/profiles/mcp-builder-slack/workspace/server/.orchestrator/changes/new-mcp-server",
+  "status": "active",
+  "phase": "coding",
+  "bootstrap_repo": true,
+  "repo_bootstrap": {
+    "provider": "github",
+    "repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "target_repo_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "current_branch": "task/new-mcp-server",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/new-mcp-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "remote_configured": true,
+    "has_commit_base": true,
+    "bootstrap_commit_sha": "67ec277"
+  },
+  "language": "python",
+  "sdk": "mcp/FastMCP",
+  "transports": ["streamable-http"],
+  "repo_snapshot": {
+    "provider": "github",
+    "remote_url": "https://github.com/krapsai/Test-MCP-Server-4.git",
+    "default_branch": "main",
+    "branch": "task/new-mcp-server",
+    "protected_branches": ["main", "master", "develop", "dev", "production", "prod", "Staging", "deploy/Staging", "release/*"],
+    "remote_refs": {
+      "task/new-mcp-server": false,
+      "Staging": true,
+      "deploy/Staging": true
+    },
+    "git_status": [],
+    "recent_commits": ["67ec277 feat: add 7 PowerPoint creation tools", "13100f9 feat: add 10 basic general-purpose tools", "ca3b48d feat: House Jobs MCP server"],
+    "workflow_files": []
+  },
+  "current_worker": {
+    "phase": "coding",
+    "delegation_id": "deleg_coding_002",
+    "status": "dispatched"
+  },
+  "retry_counts": {
+    "coding_after_qc": 0
+  },
+  "artifacts": {
+    "intake": "intake.md",
+    "plan": "planner/plan.json",
+    "readme": "README.md",
+    "coding_report": "coding/report.json",
+    "qc_report": "qc/report.json"
+  }
+}
